@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>TDD_para_capa_de_Infraestructura_y_Usuario</title>
+</head>
+<body>
+<div class="tdd-limitations-lesson">
+<h2>Limitaciones del TDD en Go</h2>
+<section class="learning-objectives">
+<h3><i class="fas fa-bullseye"></i> Objetivos</h3>
+<ul class="objectives-list">
+<li>Identificar los límites prácticos de TDD en Go</li>
+<li>Diferenciar entre pruebas unitarias y de integración</li>
+<li>Implementar estrategias efectivas para capas complejas</li>
+</ul>
+</section>
+<section class="infrastructure-limitations">
+<h3><i class="fas fa-database"></i> 1. Infraestructura en Go</h3>
+<div class="problem-box">
+<h4>Problemas con TDD:</h4>
+<div class="problem-item"><i class="fas fa-exclamation-triangle"></i> Mocking complejo de bases de datos</div>
+<div class="problem-item"><i class="fas fa-clock"></i> Configuración tediosa de interfaces para testing</div>
+</div>
+<div class="code-comparison">
+<div class="bad-practice">
+<h5>Enfoque no recomendado:</h5>
+<pre><code class="go">func TestSaveProduct_DBMock(t *testing.T) {
+  // Configuración compleja de mock
+  mockDB := &amp;MockDB{
+    ExecFunc: func(query string, args ...interface{}) (sql.Result, error) {
+      return nil, nil
+    },
+  }
+  
+  repo := NewProductRepository(mockDB)
+  err := repo.Save(Product{Name: "Test", Price: 10})
+  
+  if err != nil {
+    t.Errorf("Save failed: %v", err)
+  }
+  
+  if len(mockDB.ExecCalls) != 1 {
+    t.Error("Expected Exec to be called once")
+  }
+}</code></pre>
+</div>
+<div class="best-practice">
+<h5>Solución recomendada:</h5>
+<pre><code class="go">func TestProductRepository_Integration(t *testing.T) {
+  // Configurar test DB (sqlite en memoria)
+  db, err := sql.Open("sqlite3", ":memory:")
+  if err != nil {
+    t.Fatalf("Failed to open DB: %v", err)
+  }
+  defer db.Close()
+  
+  // Migraciones
+  if _, err := db.Exec(createTableSQL); err != nil {
+    t.Fatalf("Failed to migrate: %v", err)
+  }
+  
+  repo := NewProductRepository(db)
+  t.Run("Save and Find product", func(t *testing.T) {
+    product := Product{Name: "Test", Price: 10}
+    
+    // Test Save
+    if err := repo.Save(product); err != nil {
+      t.Errorf("Save failed: %v", err)
+    }
+    
+    // Test Find
+    found, err := repo.FindByName("Test")
+    if err != nil {
+      t.Errorf("Find failed: %v", err)
+    }
+    if found.Name != "Test" {
+      t.Errorf("Expected product name 'Test', got '%s'", found.Name)
+    }
+  })
+}</code></pre>
+<p>Usar <strong>base de datos en memoria</strong> para pruebas de repositorio</p>
+</div>
+</div>
+</section>
+<section class="api-testing-limitations">
+<h3><i class="fas fa-server"></i> 2. Pruebas de API en Go</h3>
+<div class="problem-box">
+<h4>Desafíos comunes:</h4>
+<ul class="problem-list">
+<li>Configuración de servidores de prueba</li>
+<li>Manejo de dependencias HTTP</li>
+<li>Validación de respuestas JSON</li>
+</ul>
+</div>
+<div class="strategy-container">
+<div class="strategy">
+<h5>Pruebas de handlers HTTP:</h5>
+<pre><code class="go">func TestProductHandler(t *testing.T) {
+  // Configurar mock del servicio
+  mockService := &amp;MockProductService{
+    GetProductFunc: func(id int) (*Product, error) {
+      return &amp;Product{ID: id, Name: "Test"}, nil
+    },
+  }
+  
+  handler := NewProductHandler(mockService)
+  
+  req := httptest.NewRequest("GET", "/products/1", nil)
+  w := httptest.NewRecorder()
+  
+  // Ejecutar handler directamente
+  handler.GetProduct(w, req)
+  
+  resp := w.Result()
+  defer resp.Body.Close()
+  
+  if resp.StatusCode != http.StatusOK {
+    t.Errorf("Expected status 200, got %d", resp.StatusCode)
+  }
+  
+  var product Product
+  if err := json.NewDecoder(resp.Body).Decode(&amp;product); err != nil {
+    t.Fatalf("Failed to decode response: %v", err)
+  }
+  
+  if product.Name != "Test" {
+    t.Errorf("Expected product name 'Test', got '%s'", product.Name)
+  }
+}</code></pre>
+<p>Prueba <strong>handlers</strong> de forma aislada con httptest</p>
+</div>
+<div class="strategy">
+<h5>Pruebas de integración HTTP:</h5>
+<pre><code class="go">func TestProductAPI(t *testing.T) {
+  // Configurar servidor de prueba
+  ts := httptest.NewServer(SetupRouter())
+  defer ts.Close()
+  
+  t.Run("Get product", func(t *testing.T) {
+    resp, err := http.Get(ts.URL + "/products/1")
+    if err != nil {
+      t.Fatalf("Request failed: %v", err)
+    }
+    defer resp.Body.Close()
+    
+    if resp.StatusCode != http.StatusOK {
+      t.Errorf("Expected status 200, got %d", resp.StatusCode)
+    }
+    
+    var product Product
+    if err := json.NewDecoder(resp.Body).Decode(&amp;product); err != nil {
+      t.Fatalf("Failed to decode response: %v", err)
+    }
+    
+    if product.ID != 1 {
+      t.Errorf("Expected product ID 1, got %d", product.ID)
+    }
+  })
+}</code></pre>
+<p>Probar <strong>API completa</strong> con servidor de prueba</p>
+</div>
+</div>
+</section>
+<section class="practical-exercise">
+<h3><i class="fas fa-laptop-code"></i> Ejercicio Práctico</h3>
+<div class="exercise-card">
+<h4>Refactorización para mejor testabilidad</h4>
+<p>Dado el siguiente código:</p>
+<pre><code class="go">func GenerateReport(w http.ResponseWriter, r *http.Request) {
+  db := GetDBConnection()
+  defer db.Close()
+  
+  data, err := db.Query("SELECT * FROM report_data")
+  if err != nil {
+    http.Error(w, err.Error(), http.StatusInternalServerError)
+    return
+  }
+  defer data.Close()
+  
+  var report Report
+  for data.Next() {
+    var item ReportItem
+    if err := data.Scan(&amp;item.ID, &amp;item.Value); err != nil {
+      http.Error(w, err.Error(), http.StatusInternalServerError)
+      return
+    }
+    report.Items = append(report.Items, item)
+  }
+  
+  if len(report.Items) == 0 {
+    renderTemplate(w, "empty-report", nil)
+    return
+  }
+  
+  if isComplexReport(report) {
+    charts := processCharts(report)
+    renderTemplate(w, "complex-report", charts)
+    return
+  }
+  
+  renderTemplate(w, "simple-report", report)
+}
+
+func processCharts(report Report) Charts {
+  // Lógica compleja de generación de gráficos
+}</code></pre>
+<div class="exercise-task">
+<h5>Tarea:</h5>
+<ol>
+<li>Identifica qué partes son difíciles de testear</li>
+<li>Propón una refactorización para mejorar la testabilidad</li>
+<li>Implementa los tests unitarios correspondientes</li>
+</ol>
+</div>
+</div>
+</section>
+</div>
+</body>
+</html>

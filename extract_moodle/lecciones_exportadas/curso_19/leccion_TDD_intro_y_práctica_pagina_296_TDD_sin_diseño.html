@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>TDD_sin_diseño</title>
+</head>
+<body>
+<h2>¿Qué pasa si intento aplicar TDD sin conocer los principios SOLID?</h2>
+<p>Test-Driven Development (TDD) es una práctica poderosa para mejorar la calidad del software, pero si no conoces los principios de diseño <strong>SOLID</strong>, puedes encontrarte con múltiples dificultades que afectarán tu experiencia y resultados.</p>
+<h3>1. El código será difícil de testear</h3>
+<p>Sin <strong>responsabilidad única (Single Responsibility Principle)</strong> o <strong>inyección de dependencias (Dependency Inversion Principle)</strong>, el código tiende a estar acoplado, lo que complica crear pruebas unitarias efectivas.</p>
+<p>Es común encontrar métodos que hacen demasiadas cosas o clases que dependen directamente de otras concretas, lo que obliga a escribir pruebas frágiles, difíciles de mantener o imposibles de aislar.</p>
+<h3>2. Es fácil frustrarse y abandonar TDD</h3>
+<p>Muchos desarrolladores que intentan TDD sin entender SOLID sienten que <em>"es muy lento"</em> o que <em>"escribir pruebas antes del código no tiene sentido"</em>.</p>
+<p>Esto suele pasar porque <strong>el diseño no es lo suficientemente flexible</strong> para que TDD fluya naturalmente. El problema no es TDD, sino el diseño subyacente.</p>
+<h3>3. Se pierde uno de los mayores beneficios de TDD: el diseño emergente</h3>
+<p>Uno de los beneficios ocultos de TDD es que puede <strong>guiar el diseño del sistema</strong>. Pero si no conoces los principios SOLID, es probable que no sepas cómo responder a las señales que las pruebas te dan para refactorizar.</p>
+<p>Por ejemplo, si una prueba es difícil de escribir, es una señal de que el diseño debe mejorar. Sin las herramientas conceptuales de SOLID, es difícil saber <em>cómo</em> mejorar ese diseño.</p>
+<h3>4. Puede llevar a una falsa sensación de seguridad</h3>
+<p>Incluso si logras escribir algunas pruebas, podrías terminar testeando implementaciones muy acopladas o detalles internos. Esto genera una falsa confianza: <em>el código está testeado, pero no es flexible ni mantenible</em>.</p>
+<h2>Conclusión</h2>
+<p>Puedes comenzar a practicar TDD sin conocer a fondo SOLID, pero para dominarlo y aprovecharlo realmente, <strong>entender los principios SOLID es casi obligatorio</strong>.</p>
+<p>TDD y SOLID se complementan: uno promueve pruebas automatizadas que guían el diseño; el otro proporciona los fundamentos para <strong>diseñar con flexibilidad, claridad y bajo acoplamiento</strong>.</p>
+<blockquote><strong>Practicar TDD sin SOLID es como aprender a pilotar sin conocer aerodinámica: puedes despegar, pero no sabrás cómo mantener el vuelo.</strong></blockquote>
+</body>
+</html>

@@ -1,0 +1,91 @@
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{hyperref}
+
+\setmainfont{Times New Roman}
+\geometry{margin=2.5cm}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={TDD: Beneficios, Necesidad y Ciclo Red-Green-Refactor},
+    pdfauthor={},
+    pdfsubject={Desarrollo Guiado por Pruebas},
+    pdfkeywords={TDD, pruebas, refactor, diseño modular}
+}
+
+\title{TDD: Beneficios, Necesidad y Ciclo Red-Green-Refactor}
+\date{}
+\begin{document}
+
+\maketitle
+
+\section{¿Por qué conviene utilizar TDD?}
+
+El \textbf{Desarrollo Guiado por Pruebas (TDD)} es una metodología que ofrece múltiples beneficios:
+
+\begin{itemize}
+  \item \textbf{Mejora la calidad del código}: Al escribir pruebas antes del código, se asegura que el código cumpla con los requisitos y funcione correctamente.
+  \item \textbf{Facilita el mantenimiento}: Las pruebas actúan como una red de seguridad que permite refactorizar el código con confianza, evitando regresiones.
+  \item \textbf{Fomenta el diseño modular}: TDD obliga a pensar en interfaces claras y componentes desacoplados, lo que resulta en un diseño más limpio y mantenible.
+  \item \textbf{Documentación viva}: Las pruebas sirven como documentación del comportamiento esperado del sistema, lo que facilita la comprensión del código.
+  \item \textbf{Reduce errores}: Al detectar problemas desde el inicio, se minimizan los errores que podrían surgir en etapas posteriores del desarrollo.
+\end{itemize}
+
+\section{¿Por qué es necesario hacer pruebas?}
+
+Las pruebas son esenciales en el desarrollo de software por las siguientes razones:
+
+\begin{itemize}
+  \item \textbf{Verificación de funcionalidad}: Aseguran que el código cumpla con los requisitos y funcione como se espera.
+  \item \textbf{Detección temprana de errores}: Permiten identificar y corregir problemas antes de que lleguen a producción.
+  \item \textbf{Confianza en el código}: Proporcionan seguridad al realizar cambios, ya que las pruebas validan que el comportamiento no se vea afectado.
+  \item \textbf{Mejora la colaboración}: Las pruebas facilitan la integración de código en equipos, ya que garantizan que los cambios no rompan funcionalidades existentes.
+  \item \textbf{Cumplimiento de estándares}: En muchos proyectos, las pruebas son un requisito para garantizar la calidad del software.
+\end{itemize}
+
+\section{El Ciclo Red-Green-Refactor}
+
+El ciclo \textbf{Red-Green-Refactor} es el núcleo de TDD y consta de tres etapas:
+
+\begin{enumerate}
+  \item \textbf{Red (Rojo)}:
+    \begin{itemize}
+      \item Escribir una prueba que falle. Esta prueba define el comportamiento deseado del código que aún no existe.
+      \item El objetivo es asegurarse de que la prueba realmente verifica el comportamiento esperado y que el código actual no lo cumple.
+    \end{itemize}
+  \item \textbf{Green (Verde)}:
+    \begin{itemize}
+      \item Escribir el código mínimo necesario para que la prueba pase. No es necesario que el código sea perfecto, solo debe cumplir con la prueba.
+      \item El objetivo es obtener una implementación funcional que cumpla con los requisitos definidos por la prueba.
+    \end{itemize}
+  \item \textbf{Refactor (Refactorizar)}:
+    \begin{itemize}
+      \item Mejorar el código sin cambiar su comportamiento. Esto incluye eliminar duplicación, mejorar la legibilidad y optimizar el rendimiento.
+      \item El objetivo es mantener el código limpio y mantenible, asegurando que las pruebas sigan pasando.
+    \end{itemize}
+\end{enumerate}
+
+\section{¿Por qué es necesario que la prueba falle primero?}
+
+Es crucial que la prueba falle inicialmente por las siguientes razones:
+
+\begin{itemize}
+  \item \textbf{Validar la prueba}: Si la prueba pasa sin escribir el código, puede que la prueba no esté verificando lo que se espera o que el comportamiento ya esté implementado por error.
+  \item \textbf{Definir el comportamiento esperado}: La prueba fallida actúa como una especificación clara de lo que el código debe hacer.
+  \item \textbf{Evitar falsos positivos}: Asegura que la prueba realmente detecta problemas y no pasa por coincidencia o por un error en su implementación.
+  \item \textbf{Confirmar el progreso}: Verificar que la prueba pasa después de escribir el código confirma que el problema se ha resuelto correctamente.
+\end{itemize}
+
+\section{Conclusión}
+
+TDD es una metodología poderosa que mejora la calidad del software, facilita el mantenimiento y fomenta un diseño modular. El ciclo \textbf{Red-Green-Refactor} es fundamental para asegurar que el código cumpla con los requisitos y se mantenga limpio. Hacer que la prueba falle primero es esencial para validar su efectividad y garantizar que el código implementado resuelva el problema correctamente.
+
+\end{document}

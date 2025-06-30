@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Refactor._Go</title>
+</head>
+<body>
+<div class="tdd-cycle go-implementation refactor-phase">
+<h1>TDD en Go - Fase Refactor</h1>
+<section class="before-after">
+<h2>Comparación Antes/Después</h2>
+<div class="comparison">
+<div class="before">
+<h3>Antes de Refactorizar</h3>
+<pre><code class="language-go">func (s *ProductService) IncreaseStock(productName string, amount int) error {
+    if amount &lt;= 0 {
+        return errors.New("el incremento debe ser positivo")
+    }
+
+    product, err := s.repo.FindByName(productName)
+    if err != nil {
+        return fmt.Errorf("error buscando producto: %w", err)
+    }
+    if product == nil {
+        return errors.New("producto no encontrado")
+    }
+
+    product.Stock += amount
+
+    if err := s.repo.Save(product); err != nil {
+        return fmt.Errorf("error guardando producto: %w", err)
+    }
+
+    return nil
+}</code></pre>
+</div>
+<div class="after">
+<h3>Después de Refactorizar</h3>
+<pre><code class="language-go">func (s *ProductService) IncreaseStock(productName string, amount int) error {
+    if err := validateAmount(amount); err != nil {
+        return err
+    }
+
+    product, err := s.getProduct(productName)
+    if err != nil {
+        return err
+    }
+
+    return s.updateStock(product, amount)
+}
+
+// validateAmount verifica que el incremento sea válido
+func validateAmount(amount int) error {
+    if amount &lt;= 0 {
+        return DomainError{
+            Code:    ErrInvalidIncrement,
+            Message: "el incremento debe ser positivo",
+        }
+    }
+    return nil
+}
+
+// getProduct obtiene y valida el producto
+func (s *ProductService) getProduct(name string) (*model.Product, error) {
+    product, err := s.repo.FindByName(name)
+    if err != nil {
+        return nil, fmt.Errorf("error buscando producto: %w", err)
+    }
+    if product == nil {
+        return nil, DomainError{
+            Code:    ErrProductNotFound,
+            Message: fmt.Sprintf("producto %s no encontrado", name),
+        }
+    }
+    return product, nil
+}
+
+// updateStock actualiza y persiste el stock
+func (s *ProductService) updateStock(product *model.Product, increment int) error {
+    product.Stock += increment
+    if err := s.repo.Save(product); err != nil {
+        return fmt.Errorf("error guardando producto: %w", err)
+    }
+    return nil
+}</code></pre>
+</div>
+</div>
+</section>
+<section class="improvements">
+<h2>Mejoras Implementadas</h2>
+<div class="improvement">
+<h3>1. Extracción de Métodos</h3>
+<ul>
+<li><strong>validateAmount</strong>: Lógica de validación separada</li>
+<li><strong>getProduct</strong>: Operación de repositorio encapsulada</li>
+<li><strong>updateStock</strong>: Operación de negocio aislada</li>
+</ul>
+</div>
+<div class="improvement">
+<h3>2. Manejo Mejorado de Errores</h3>
+<pre><code class="language-go">type DomainError struct {
+    Code    ErrorCode
+    Message string
+}
+
+func (e DomainError) Error() string {
+    return e.Message
+}
+
+const (
+    ErrInvalidIncrement ErrorCode = iota + 1
+    ErrProductNotFound
+)</code></pre>
+<p>Estructura de errores tipados para mejor manejo</p>
+</div>
+<div class="improvement">
+<h3>3. Mejor Legibilidad</h3>
+<ul>
+<li>Métodos más pequeños y enfocados</li>
+<li>Flujo de ejecución más claro</li>
+<li>Nombres más descriptivos</li>
+</ul>
+</div>
+<div class="improvement">
+<h3>4. Mayor Testabilidad</h3>
+<ul>
+<li>Cada método puede probarse independientemente</li>
+<li>Errores específicos para mejores aserciones</li>
+<li>Menos acoplamiento entre componentes</li>
+</ul>
+</div>
+</section>
+<section class="principles">
+<h2>Principios Aplicados</h2>
+<div class="principle">
+<h3>Single Responsibility</h3>
+<p>Cada método tiene una única responsabilidad clara</p>
+</div>
+<div class="principle">
+<h3>Don't Repeat Yourself (DRY)</h3>
+<p>Lógica común extraída en métodos reutilizables</p>
+</div>
+<div class="principle">
+<h3>Law of Demeter</h3>
+<p>Menos conocimiento entre componentes</p>
+</div>
+<div class="principle">
+<h3>Idiomatic Go</h3>
+<ul>
+<li>Métodos cortos (generalmente &lt; 15 líneas)</li>
+<li>Error handling explícito</li>
+<li>Estructuras simples</li>
+</ul>
+</div>
+</section>
+<section class="next-steps">
+<h2>Próximas Mejoras</h2>
+<div class="improvement">
+<h3>1. Logger Injection</h3>
+<pre><code class="language-go">type ProductService struct {
+    repo   repository.ProductRepository
+    logger logging.Logger
+}</code></pre>
+</div>
+<div class="improvement">
+<h3>2. Métricas</h3>
+<pre><code class="language-go">func (s *ProductService) IncreaseStock(...) error {
+    start := time.Now()
+    defer func() {
+        s.metrics.ObserveOperation("IncreaseStock", time.Since(start))
+    }()
+    // ...
+}</code></pre>
+</div>
+<div class="improvement">
+<h3>3. Context Propagation</h3>
+<pre><code class="language-go">func (s *ProductService) IncreaseStock(ctx context.Context, ...) error {
+    product, err := s.repo.FindByName(ctx, name)
+    // ...
+}</code></pre>
+</div>
+</section>
+</div>
+</body>
+</html>

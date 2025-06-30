@@ -1,0 +1,250 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_1_Controladores_Ciclos_RGR}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Pruebas Unitarias del Controlador - Escenario 1 (TDD)
+
+En esta sección, se aplica TDD (Test-Driven Development) a la capa de
+controller. Se incluye el código del controlador (`ProductController`) y sus
+pruebas unitarias.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/
+    │   │           │   └── ProductControllerTest.java  # Prueba unitaria del controlador
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria del servicio
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Código del Controlador (`ProductController`)
+
+    
+    
+    // ProductController.java (Controlador REST)
+    package com.store.application;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.service.ProductService;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.*;
+    
+    @RestController
+    @RequestMapping("/products")
+    public class ProductController {
+    
+        private final ProductService productService;
+    
+        public ProductController(ProductService productService) {
+            this.productService = productService;
+        }
+    
+        @PostMapping("/{id}/minimum-stock")
+        public ResponseEntity setMinimumStockLevel(
+                @PathVariable String id,
+                @RequestParam int minimumStockLevel) {
+            Product product = new Product(id, 0); // Simulación de un producto existente
+            productService.setMinimumStockLevel(product, minimumStockLevel);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        }
+    
+        @PostMapping("/{id}/check-stock")
+        public ResponseEntity checkStockLevel(@PathVariable String id) {
+            Product product = new Product(id, 0); // Simulación de un producto existente
+            productService.checkStockLevel(product);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        }
+    }
+        
+
+## Pruebas Unitarias del Controlador (`ProductControllerTest`)
+
+    
+    
+    // ProductControllerTest.java (Prueba unitaria del controlador)
+    package com.store.application;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.service.ProductService;
+    import org.junit.jupiter.api.Test;
+    import org.mockito.InjectMocks;
+    import org.mockito.Mock;
+    import org.mockito.junit.jupiter.MockitoExtension;
+    import org.junit.jupiter.api.extension.ExtendWith;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    
+    import static org.junit.jupiter.api.Assertions.assertEquals;
+    import static org.mockito.Mockito.*;
+    
+    @ExtendWith(MockitoExtension.class)
+    class ProductControllerTest {
+    
+        @Mock
+        private ProductService productService;
+    
+        @InjectMocks
+        private ProductController productController;
+    
+        @Test
+        void whenSetMinimumStockLevel_thenReturnOk() {
+            // Arrange
+            String productId = "1";
+            int minimumStockLevel = 10;
+    
+            // Act
+            ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+    
+            // Assert
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            verify(productService).setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+        }
+    
+        @Test
+        void whenCheckStockLevel_thenReturnOk() {
+            // Arrange
+            String productId = "1";
+    
+            // Act
+            ResponseEntity response = productController.checkStockLevel(productId);
+    
+            // Assert
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            verify(productService).checkStockLevel(any(Product.class));
+        }
+    }
+        
+
+## Explicación del Código
+
+### Controlador (`ProductController`)
+
+  * **Endpoints** : 
+    * `POST /products/{id}/minimum-stock`: Establece el nivel mínimo de stock para un producto.
+    * `POST /products/{id}/check-stock`: Verifica el nivel de stock de un producto y genera una alerta si es necesario.
+  * **Inyección de Dependencias** : 
+    * El controlador depende de `ProductService`, que se inyecta a través del constructor.
+  * **Respuestas HTTP** : 
+    * Se devuelve un `ResponseEntity` con el código de estado `HttpStatus.OK` cuando la operación es exitosa.
+
+### Pruebas Unitarias (`ProductControllerTest`)
+
+  * **Configuración** : 
+    * Se utiliza `Mockito` para simular el comportamiento de `ProductService`.
+    * Se inyecta el controlador con las dependencias simuladas.
+  * **Pruebas** : 
+    * **`whenSetMinimumStockLevel_thenReturnOk`** : Verifica que el endpoint `POST /products/{id}/minimum-stock` devuelve un código de estado `200 OK` y llama al método `setMinimumStockLevel` del servicio.
+    * **`whenCheckStockLevel_thenReturnOk`** : Verifica que el endpoint `POST /products/{id}/check-stock` devuelve un código de estado `200 OK` y llama al método `checkStockLevel` del servicio.
+
+## Aplicación de TDD en el Controlador
+
+  1. **Fase Red** : 
+     * Escribimos las pruebas unitarias para el controlador antes de implementar los métodos.
+     * Las pruebas fallan porque los métodos del controlador no están implementados.
+  2. **Fase Green** : 
+     * Implementamos los métodos del controlador para que las pruebas pasen.
+     * Verificamos que el controlador maneja correctamente las solicitudes HTTP y llama a los métodos del servicio.
+  3. **Fase Refactor** : 
+     * Mejoramos el código del controlador sin cambiar su comportamiento.
+     * Aseguramos que las pruebas sigan pasando después de la refactorización.
+
+## Ejemplo de Refactorización del Controlador
+
+    
+    
+    // ProductController.java (Refactorizado)
+    package com.store.application;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.service.ProductService;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.*;
+    
+    @RestController
+    @RequestMapping("/products")
+    public class ProductController {
+    
+        private final ProductService productService;
+    
+        public ProductController(ProductService productService) {
+            this.productService = productService;
+        }
+    
+        @PostMapping("/{id}/minimum-stock")
+        public ResponseEntity setMinimumStockLevel(
+                @PathVariable String id,
+                @RequestParam int minimumStockLevel) {
+            Product product = getProductById(id); // Extracción de lógica repetitiva
+            productService.setMinimumStockLevel(product, minimumStockLevel);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        }
+    
+        @PostMapping("/{id}/check-stock")
+        public ResponseEntity checkStockLevel(@PathVariable String id) {
+            Product product = getProductById(id); // Extracción de lógica repetitiva
+            productService.checkStockLevel(product);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        }
+    
+        private Product getProductById(String id) {
+            return new Product(id, 0); // Simulación de un producto existente
+        }
+    }
+        
+
+## Próximos Pasos
+
+  1. **Agregar Más Pruebas** : 
+     * Pruebas para manejo de errores (por ejemplo, producto no encontrado).
+     * Pruebas para validación de entradas (por ejemplo, nivel mínimo de stock inválido).
+  2. **Integración con la Capa de Infraestructura** : 
+     * Implementar la lógica de persistencia en `ProductRepositoryImpl`.
+     * Implementar la lógica de notificaciones en `AlertNotifier`.
+  3. **Pruebas de Integración** : 
+     * Verificar que el controlador funciona correctamente con el servicio y la infraestructura.
+
+\end{minted}
+\end{document}

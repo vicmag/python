@@ -1,0 +1,98 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Dev_vs_Tester}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+## ¿Por qué es difícil para un programador adoptar TDD?
+
+Adoptar **Test-Driven Development (TDD)** no es simplemente una cuestión de
+aprender una técnica o una herramienta. En realidad, es un cambio profundo de
+**mentalidad** , **hábitos** y **forma de diseñar software**. Estas son las
+razones principales:
+
+### 1\. TDD cambia la forma en que piensas el desarrollo
+
+En el flujo tradicional, primero se escribe el código y luego (si hay tiempo)
+se escriben pruebas. TDD invierte esto: primero se escribe el test (el fallo),
+y solo después el código que lo hace pasar.
+
+> _Mental shift:_ de **¿cómo lo hago?** a **¿cómo sé que funciona?**
+
+### 2\. TDD requiere pensar como un "tester" antes de ser programador
+
+Aquí entra una diferencia psicológica clave:
+
+Rol | Mentalidad | Enfoque  
+---|---|---  
+**Programador** | Creativa y constructiva | Quiere hacer que el sistema funcione.  
+**Tester** | Crítica y destructiva | Busca hacer fallar al sistema para encontrar errores.  
+  
+Cuando haces TDD, tienes que asumir el rol de tester antes del de programador:
+
+  * Primero escribes una prueba que falla.
+  * Te fuerzas a pensar _"¿qué pasaría si esto no funcionara?"_
+  * Después, cambias de rol y **construyes el código** para que pase la prueba.
+
+> Esta **doble mentalidad** no es natural y cuesta adoptarla.
+
+### 3\. TDD expone mal diseño
+
+TDD te obliga a **diseñar para ser testeable** , lo que implica separar
+responsabilidades, inyectar dependencias, usar interfaces, etc. Si tu código
+es monolítico o acoplado, escribir pruebas primero se vuelve doloroso.
+
+Muchos desarrolladores confunden esa fricción con que “TDD es difícil”, cuando
+en realidad es su **diseño el que es frágil**.
+
+### 4\. TDD requiere disciplina y paciencia
+
+Al principio parece que TDD **ralentiza el desarrollo**. No ver resultados
+visuales o funcionales rápidamente puede ser frustrante. La recompensa viene
+después: _refactorización sin miedo, menos bugs y documentación viva._
+
+### 5\. El entorno muchas veces no ayuda
+
+Si el equipo no valora las pruebas, es difícil sostener la práctica. La
+presión por "sacar rápido algo que funcione" lleva a ignorar TDD. Y si nadie
+más escribe pruebas, **hacerlo tú solo se siente inútil** o incluso como
+“perder el tiempo”.
+
+### 6\. TDD requiere aprender herramientas nuevas
+
+Frameworks de pruebas, mocking, fixtures, asserts, cobertura, etc. Muchas
+veces la curva de aprendizaje es empinada y frustrante.
+
+## ¿Entonces... vale la pena?
+
+**Sí, absolutamente.** Aunque cuesta al principio, TDD cambia profundamente la
+forma de programar:
+
+  * Te fuerza a pensar en casos borde y errores desde el principio.
+  * Te da **seguridad al refactorizar**.
+  * Te permite trabajar con **confianza y foco**.
+  * Mejora el diseño: código más limpio, modular y flexible.
+  * Las pruebas se convierten en **documentación ejecutable**.
+
+## Conclusión
+
+> **Adoptar TDD es difícil porque te obliga a pensar como _tester_ antes de
+> pensar como _desarrollador_.**
+
+Y eso no es natural. Pero si logras mantener ese equilibrio mental entre
+**destrucción crítica y construcción creativa** , TDD se convierte en una de
+las herramientas más poderosas que puedes dominar.
+
+\end{minted}
+\end{document}

@@ -1,0 +1,199 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_1_Fase_Verde}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Prueba Unitaria - Escenario 1 (Fase Green TDD)
+
+Hemos implementado la lógica necesaria en el servicio de dominio para que la
+prueba unitaria existente pase. Ahora estamos en la fase **Green** de **TDD**.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Implementación del Servicio de Dominio (Fase Green)
+
+    
+    
+    // ProductService.java (Servicio de Dominio - Actualizado)
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import com.store.domain.port.AlertNotifier;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+        private final AlertNotifier alertNotifier;
+    
+        public ProductService(ProductRepository productRepository, AlertNotifier alertNotifier) {
+            this.productRepository = productRepository;
+            this.alertNotifier = alertNotifier;
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+            validateMinimumStockLevel(minimumStockLevel);
+            product.setMinimumStockLevel(minimumStockLevel);
+            productRepository.save(product);
+        }
+    
+        public void checkStockLevel(Product product) {
+            if (product.getStock() <= product.getMinimumStockLevel()) {
+                alertNotifier.notifyLowStock(product);
+            }
+        }
+    
+        private void validateMinimumStockLevel(int minimumStockLevel) {
+            if (minimumStockLevel <= 0) {
+                throw new IllegalArgumentException("El nivel mínimo de stock debe ser mayor que cero.");
+            }
+        }
+    }
+        
+
+## Explicación de la Implementación
+
+  * **Método `checkStockLevel`** : 
+    * Se implementó la lógica para verificar si el stock del producto está por debajo del nivel mínimo.
+    * Si el stock es menor o igual al nivel mínimo, se llama al método `notifyLowStock` de `AlertNotifier` para generar una alerta.
+  * **Validación de Nivel Mínimo** : 
+    * Se mantuvo la validación en `setMinimumStockLevel` para asegurar que el nivel mínimo sea mayor que cero.
+
+## Pruebas Unitarias (Fase Green)
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import com.store.domain.port.AlertNotifier;
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    import static org.mockito.Mockito.*;
+    
+    class ProductServiceTest {
+    
+        @Test
+        void whenSetMinimumStockLevel_thenLevelIsSaved() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            int newMinimumStockLevel = 15;
+    
+            // Act
+            productService.setMinimumStockLevel(product, newMinimumStockLevel);
+    
+            // Assert
+            verify(productRepository).save(product);
+            assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+        }
+    
+        @Test
+        void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            int invalidMinimumStockLevel = 0;
+    
+            // Act & Assert
+            IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+            );
+            assertEquals("El nivel mínimo de stock debe ser mayor que cero.", exception.getMessage());
+            verify(productRepository, never()).save(product);
+        }
+    
+        @Test
+        void whenStockIsBelowMinimumLevel_thenAlertIsTriggered() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            product.setMinimumStockLevel(10); // Nivel mínimo configurado
+    
+            // Act
+            product.setStock(5); // Reducir el stock por debajo del nivel mínimo
+            productService.checkStockLevel(product);
+    
+            // Assert
+            verify(alertNotifier).notifyLowStock(product);
+        }
+    }
+        
+
+## Explicación de las Pruebas
+
+  * **Prueba `whenStockIsBelowMinimumLevel_thenAlertIsTriggered`** : 
+    * Verifica que se genera una alerta cuando el stock está por debajo del nivel mínimo.
+    * Ahora pasa porque la lógica de `checkStockLevel` está implementada.
+
+## Fase Green de TDD
+
+En esta fase, la prueba unitaria pasa porque la implementación de
+`checkStockLevel` en `ProductService` está completa. La lógica de alertas se
+ha implementado correctamente, y la prueba verifica que el comportamiento es
+el esperado.
+
+## Próximos Pasos
+
+Ahora que la prueba pasa, puedes continuar con la fase **Refactor** para
+mejorar el código sin cambiar su comportamiento. Algunas sugerencias para
+refactorizar incluyen:
+
+  1. Extraer la lógica de validación del nivel mínimo de stock en una clase separada si es necesario.
+  2. Mejorar la claridad del código en `ProductService` y `Product`.
+  3. Añadir más pruebas unitarias para cubrir casos adicionales, como stock igual al nivel mínimo.
+
+\end{minted}
+\end{document}

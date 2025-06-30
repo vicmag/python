@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Verde._Java</title>
+</head>
+<body>
+<div class="tdd-cycle">
+<h2>Fase Verde - Implementación para pasar la prueba</h2>
+<div class="implementation">
+<h3>Implementación del método increaseStock</h3>
+<pre><code class="language-java">// src/main/java/com/store/domain/service/ProductService.java
+package com.store.domain.service;
+
+import com.store.domain.port.ProductRepository;
+import com.store.domain.model.Product;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public void increaseStock(String productName, int amount) {
+        // Validación básica
+        if (amount &lt;= 0) {
+            throw new IllegalArgumentException("El incremento debe ser un valor positivo");
+        }
+
+        // Obtener producto existente
+        Product product = productRepository.findByName(productName);
+        
+        // Incrementar stock
+        int newStock = product.getStock() + amount;
+        product.setStock(newStock);
+        
+        // Guardar cambios
+        productRepository.save(product);
+    }
+
+    // ... otros métodos existentes ...
+}</code></pre>
+</div>
+<div class="changes">
+<h3>Cambios realizados:</h3>
+<ul>
+<li><strong>Implementación mínima</strong> para pasar la prueba:
+<ul>
+<li>Validación del parámetro <code>amount</code></li>
+<li>Obtención del producto existente</li>
+<li>Cálculo del nuevo stock</li>
+<li>Actualización y guardado</li>
+</ul>
+</li>
+<li><strong>Manteniendo SOLID</strong>:
+<ul>
+<li><em>Single Responsibility</em>: Solo incrementa stock</li>
+<li><em>Open/Closed</em>: Extiende funcionalidad sin modificar existente</li>
+<li><em>Dependency Inversion</em>: Usa abstracción ProductRepository</li>
+</ul>
+</li>
+<li><strong>Cubre los casos de prueba</strong>:
+<ul>
+<li>Incremento positivo de stock</li>
+<li>Validación de incremento negativo</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="next-test">
+<h3>Prueba siguiente a implementar (siguiente ciclo TDD):</h3>
+<pre><code class="language-java">@Test
+void increaseStock_ProductNotFound_ThrowsException() {
+    when(productRepository.findByName("NoExistente")).thenReturn(null);
+    
+    assertThrows(ProductNotFoundException.class, () -&gt; {
+        productService.increaseStock("NoExistente", 5);
+    });
+}</code></pre>
+</div>
+</div>
+</body>
+</html>

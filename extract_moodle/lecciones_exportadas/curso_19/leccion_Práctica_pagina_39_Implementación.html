@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Implementación</title>
+</head>
+<body>
+<h1>Implementación de TDD en Go</h1>
+<h2>Escenario de Prueba 2: Configuración de Nivel Mínimo</h2>
+<div class="scenario">
+<ul>
+<li><strong>Dado</strong> que el administrador está en la página de configuración de un producto,</li>
+<li><strong>Cuando</strong> el administrador establece el nivel mínimo de stock en 15 unidades,</li>
+<li><strong>Entonces</strong> el sistema debe guardar este valor y usarlo para futuras alertas.</li>
+</ul>
+</div>
+<h2>Implementación Paso a Paso</h2>
+<h3>Paso 1: Fase Roja (Red)</h3>
+<div class="phase">
+<p>Escribe una prueba que falle porque la funcionalidad aún no está implementada.</p>
+<pre><code>package service
+
+import (
+    "testing"
+    "github.com/stretchr/testify/assert"
+    "github.com/stretchr/testify/mock"
+    "store-manager/internal/domain/model"
+    "store-manager/internal/domain/repository"
+)
+
+type MockProductRepository struct {
+    mock.Mock
+}
+
+func (m *MockProductRepository) FindByID(id string) (*model.Product, error) {
+    args := m.Called(id)
+    return args.Get(0).(*model.Product), args.Error(1)
+}
+
+func (m *MockProductRepository) Save(product *model.Product) error {
+    args := m.Called(product)
+    return args.Error(0)
+}
+
+func TestSetMinimumStockLevel(t *testing.T) {
+    // Arrange
+    product := &amp;model.Product{ID: "1", Name: "Camiseta Azul", CurrentStock: 20, LowStockThreshold: 10}
+    mockRepo := new(MockProductRepository)
+    mockRepo.On("FindByID", "1").Return(product, nil)
+    mockRepo.On("Save", product).Return(nil)
+
+    service := NewProductConfigurationService(mockRepo)
+
+    // Act
+    err := service.SetMinimumStockLevel("1", 15)
+
+    // Assert
+    assert.NoError(t, err)
+    assert.Equal(t, 15, product.LowStockThreshold)
+    mockRepo.AssertCalled(t, "Save", product)
+}
+</code></pre>
+<p><strong>Explicación</strong>: La prueba verifica que el nivel mínimo de stock se actualice correctamente y que el producto se guarde en el repositorio.</p>
+</div>
+<h3>Paso 2: Fase Verde (Green)</h3>
+<div class="phase">
+<p>Implementa la funcionalidad mínima para que la prueba pase.</p>
+<pre><code>package service
+
+import (
+    "store-manager/internal/domain/model"
+    "store-manager/internal/domain/repository"
+)
+
+type ProductConfigurationService struct {
+    productRepository repository.ProductRepository
+}
+
+func NewProductConfigurationService(repo repository.ProductRepository) *ProductConfigurationService {
+    return &amp;ProductConfigurationService{productRepository: repo}
+}
+
+func (s *ProductConfigurationService) SetMinimumStockLevel(productID string, minimumStock int) error {
+    product, err := s.productRepository.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    product.LowStockThreshold = minimumStock // Actualizar el nivel mínimo
+    return s.productRepository.Save(product) // Guardar el producto actualizado
+}
+</code></pre>
+<p><strong>Explicación</strong>: Se implementa el método <code>SetMinimumStockLevel</code> que actualiza el nivel mínimo de stock y guarda el producto en el repositorio.</p>
+</div>
+<h3>Paso 3: Fase de Refactorización (Refactor)</h3>
+<div class="phase">
+<p>Mejora el código sin cambiar su comportamiento.</p>
+<pre><code>func (s *ProductConfigurationService) SetMinimumStockLevel(productID string, minimumStock int) error {
+    product, err := s.productRepository.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    s.updateMinimumStock(product, minimumStock) // Extraer lógica en un método privado
+    return s.saveProduct(product) // Extraer lógica en un método privado
+}
+
+func (s *ProductConfigurationService) updateMinimumStock(product *model.Product, minimumStock int) {
+    product.LowStockThreshold = minimumStock
+}
+
+func (s *ProductConfigurationService) saveProduct(product *model.Product) error {
+    return s.productRepository.Save(product)
+}
+</code></pre>
+<p><strong>Explicación</strong>: Se refactoriza el código para mejorar la legibilidad y mantenibilidad, aplicando el principio de <strong>Single Responsibility Principle (SRP)</strong>.</p>
+</div>
+<h2>Principios SOLID Aplicados</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: La clase <code>ProductConfigurationService</code> tiene una única responsabilidad: gestionar la configuración del nivel mínimo de stock.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El código está abierto para extensión (por ejemplo, agregar nuevas configuraciones) pero cerrado para modificación.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Cualquier implementación de <code>ProductRepository</code> puede usarse en <code>ProductConfigurationService</code> sin alterar su comportamiento.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: La interfaz <code>ProductRepository</code> solo define los métodos necesarios (<code>FindByID</code> y <code>Save</code>).</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: <code>ProductConfigurationService</code> depende de la abstracción <code>ProductRepository</code>, no de una implementación concreta.</li>
+</ul>
+<h2>Arquitectura Hexagonal</h2>
+<ul>
+<li><strong>Capa de Dominio</strong>: Contiene la lógica de negocio (<code>Product</code> y <code>ProductConfigurationService</code>).</li>
+<li><strong>Capa de Infraestructura</strong>: Implementa el repositorio (<code>ProductRepository</code>) para acceder a la base de datos.</li>
+<li><strong>Capa de Aplicación</strong>: Orquesta el flujo de la configuración del nivel mínimo de stock.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Con esta implementación, has aplicado TDD para desarrollar la funcionalidad de configuración del nivel mínimo de stock, siguiendo los principios SOLID y una arquitectura hexagonal. Esto garantiza un código limpio, mantenible y escalable.</p>
+<div class="note">
+<p><strong>Nota:</strong> Asegúrate de ejecutar las pruebas en cada fase con el comando <code>go test ./...</code>.</p>
+</div>
+</body>
+</html>

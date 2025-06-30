@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Refactor._Java</title>
+</head>
+<body>
+<div class="tdd-cycle refactor-phase">
+<h2>Fase de Refactorización - Mejorando el código</h2>
+<div class="before-refactor">
+<h3>Código antes de refactorizar:</h3>
+<pre><code class="language-java">public void increaseStock(String productName, int amount) {
+    if (amount &lt;= 0) {
+        throw new IllegalArgumentException("El incremento debe ser un valor positivo");
+    }
+    
+    Product product = productRepository.findByName(productName);
+    int newStock = product.getStock() + amount;
+    product.setStock(newStock);
+    productRepository.save(product);
+}</code></pre>
+</div>
+<div class="after-refactor">
+<h3>Código después de refactorizar:</h3>
+<pre><code class="language-java">public void increaseStock(String productName, int amount) {
+    validateIncrementAmount(amount);
+    Product product = getProductByName(productName);
+    updateProductStock(product, amount);
+}
+
+private void validateIncrementAmount(int amount) {
+    if (amount &lt;= 0) {
+        throw new IllegalArgumentException("El incremento debe ser un valor positivo");
+    }
+}
+
+private Product getProductByName(String name) {
+    Product product = productRepository.findByName(name);
+    if (product == null) {
+        throw new ProductNotFoundException("Producto no encontrado: " + name);
+    }
+    return product;
+}
+
+private void updateProductStock(Product product, int increment) {
+    product.setStock(calculateNewStock(product.getStock(), increment));
+    productRepository.save(product);
+}
+
+private int calculateNewStock(int currentStock, int increment) {
+    return currentStock + increment;
+}</code></pre>
+</div>
+<div class="improvements">
+<h3>Mejoras realizadas:</h3>
+<ul>
+<li><strong>Extracción de métodos</strong>:
+<ul>
+<li>Cada método tiene una sola responsabilidad</li>
+<li>Nombres descriptivos del propósito de cada método</li>
+</ul>
+</li>
+<li><strong>Manejo de errores mejorado</strong>:
+<ul>
+<li>Se agregó validación para producto no encontrado</li>
+<li>Mensajes de error más descriptivos</li>
+</ul>
+</li>
+<li><strong>Lógica de negocio más clara</strong>:
+<ul>
+<li>Separación entre cálculo, validación y persistencia</li>
+<li>Métodos reutilizables para otras operaciones de stock</li>
+</ul>
+</li>
+<li><strong>Mayor testabilidad</strong>:
+<ul>
+<li>Métodos pequeños más fáciles de probar individualmente</li>
+<li>Se pueden mockear componentes específicos</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="solid-principles">
+<h3>Cumplimiento de SOLID:</h3>
+<div class="principle">
+<h4>Single Responsibility Principle (SRP)</h4>
+<p>Cada método tiene una única razón para cambiar</p>
+</div>
+<div class="principle">
+<h4>Open/Closed Principle (OCP)</h4>
+<p>Nuevas operaciones de stock pueden añadirse sin modificar estos métodos</p>
+</div>
+<div class="principle">
+<h4>Liskov Substitution Principle (LSP)</h4>
+<p>Los subtipos de Product pueden usarse sin romper la funcionalidad</p>
+</div>
+<div class="principle">
+<h4>Interface Segregation Principle (ISP)</h4>
+<p>La interfaz ProductRepository sigue siendo específica</p>
+</div>
+<div class="principle">
+<h4>Dependency Inversion Principle (DIP)</h4>
+<p>Se depende de abstracciones (ProductRepository)</p>
+</div>
+</div>
+</div>
+</body>
+</html>

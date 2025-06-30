@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Métricas_SOLID</title>
+</head>
+<body>
+<div class="go-solid-lesson">
+<h1><span style="color: #00add8;">Go</span> Principios SOLID</h1>
+<div class="alert-box">
+<p><strong>Objetivo:</strong> Aplicar los principios SOLID en aplicaciones Go para retail usando métricas de SonarQube, con ejemplos prácticos de sistemas de e-commerce, gestión de inventario y procesamiento de pagos.</p>
+</div>
+<!-- SRP -->
+<div class="principle-card">
+<h2>1. Single Responsibility Principle (SRP)</h2>
+<div class="metric-list">
+<h3>🔍 Métricas SonarQube:</h3>
+<ul>
+<li>Structs con &gt; 300 líneas</li>
+<li>Métodos con &gt; 50 líneas</li>
+<li>Más de 3 responsabilidades por struct</li>
+</ul>
+</div>
+<div class="metric-list">
+<h3>📊 Umbral Retail:</h3>
+<p>Más de 1 responsabilidad por struct</p>
+</div>
+<h3>🛒 Ejemplo Retail (Violación):</h3>
+<pre><code class="language-go">type OrderProcessor struct {
+    db *sql.DB
+}
+
+func (op *OrderProcessor) Process(order Order) error {
+    // 1. Validar orden
+    if err := op.validate(order); err != nil {
+        return err
+    }
+    
+    // 2. Guardar en BD
+    if err := op.saveToDB(order); err != nil {
+        return err
+    }
+    
+    // 3. Generar factura
+    invoice, err := op.generateInvoice(order)
+    if err != nil {
+        return err
+    }
+    
+    // 4. Enviar notificación
+    if err := op.sendNotification(order, invoice); err != nil {
+        return err
+    }
+    
+    // 5. Actualizar inventario
+    return op.updateInventory(order)
+}
+
+func (op *OrderProcessor) validate(order Order) error { /* ... */ }
+func (op *OrderProcessor) saveToDB(order Order) error { /* ... */ }
+func (op *OrderProcessor) generateInvoice(order Order) (Invoice, error) { /* ... */ }
+func (op *OrderProcessor) sendNotification(order Order, invoice Invoice) error { /* ... */ }
+func (op *OrderProcessor) updateInventory(order Order) error { /* ... */ }</code></pre>
+<div class="violation-alert">⚠️ Violación: El struct maneja validación, persistencia, generación de facturas, notificaciones y gestión de inventario</div>
+<button class="solution-btn">Mostrar Solución</button>
+<div id="srp-solution" class="solution-content">
+<h3>🛠 Solución (Refactor):</h3>
+<pre><code class="language-go">type OrderValidator struct{}
+
+func (ov *OrderValidator) Validate(order Order) error { /* ... */ }
+
+type OrderRepository struct {
+    db *sql.DB
+}
+
+func (or *OrderRepository) Save(order Order) error { /* ... */ }
+
+type InvoiceGenerator struct{}
+
+func (ig *InvoiceGenerator) Generate(order Order) (Invoice, error) { /* ... */ }
+
+type NotificationService struct{}
+
+func (ns *NotificationService) Send(order Order, invoice Invoice) error { /* ... */ }
+
+type InventoryManager struct{}
+
+func (im *InventoryManager) Update(order Order) error { /* ... */ }
+
+// Struct principal refactorizado
+type OrderProcessor struct {
+    validator   *OrderValidator
+    repository  *OrderRepository
+    invoiceGen  *InvoiceGenerator
+    notifier    *NotificationService
+    inventory   *InventoryManager
+}
+
+func (op *OrderProcessor) Process(order Order) error {
+    if err := op.validator.Validate(order); err != nil {
+        return err
+    }
+    
+    if err := op.repository.Save(order); err != nil {
+        return err
+    }
+    
+    invoice, err := op.invoiceGen.Generate(order)
+    if err != nil {
+        return err
+    }
+    
+    if err := op.notifier.Send(order, invoice); err != nil {
+        return err
+    }
+    
+    return op.inventory.Update(order)
+}</code></pre>
+</div>
+</div>
+<!-- OCP -->
+<div class="principle-card">
+<h2>2. Open/Closed Principle (OCP)</h2>
+<div class="metric-list">
+<h3>🔍 Métricas SonarQube:</h3>
+<ul>
+<li>Switch/case con &gt; 3 casos</li>
+<li>Múltiples if/else anidados</li>
+<li>Structs que cambian frecuentemente</li>
+</ul>
+</div>
+<div class="metric-list">
+<h3>📊 Umbral Retail:</h3>
+<p>Más de 3 modificaciones para añadir funcionalidad</p>
+</div>
+<h3>🏷️ Ejemplo Retail (Violación):</h3>
+<pre><code class="language-go">type DiscountCalculator struct{}
+
+func (dc *DiscountCalculator) Calculate(customerType string, amount float64) float64 {
+    switch customerType {
+    case "regular":
+        return amount * 0.95
+    case "premium":
+        return amount * 0.85
+    case "vip":
+        return amount * 0.75
+    default:
+        return amount
+    }
+}</code></pre>
+<div class="violation-alert">⚠️ Violación: Para añadir un nuevo tipo de descuento hay que modificar el struct</div>
+<button class="solution-btn">Mostrar Solución</button>
+<div id="ocp-solution" class="solution-content">
+<h3>🛠 Solución (Refactor):</h3>
+<pre><code class="language-go">type DiscountStrategy interface {
+    AppliesTo(customerType string) bool
+    Calculate(amount float64) float64
+}
+
+type RegularDiscount struct{}
+
+func (rd *RegularDiscount) AppliesTo(customerType string) bool {
+    return customerType == "regular"
+}
+
+func (rd *RegularDiscount) Calculate(amount float64) float64 {
+    return amount * 0.95
+}
+
+type PremiumDiscount struct{}
+
+func (pd *PremiumDiscount) AppliesTo(customerType string) bool {
+    return customerType == "premium"
+}
+
+func (pd *PremiumDiscount) Calculate(amount float64) float64 {
+    return amount * 0.85
+}
+
+type DiscountCalculator struct {
+    strategies []DiscountStrategy
+}
+
+func (dc *DiscountCalculator) Calculate(customerType string, amount float64) float64 {
+    for _, strategy := range dc.strategies {
+        if strategy.AppliesTo(customerType) {
+            return strategy.Calculate(amount)
+        }
+    }
+    return amount
+}
+
+// Uso:
+strategies := []DiscountStrategy{&amp;RegularDiscount{}, &amp;PremiumDiscount{}}
+calculator := DiscountCalculator{strategies: strategies}
+discountedAmount := calculator.Calculate("premium", 100.0)</code></pre>
+</div>
+</div>
+<!-- LSP -->
+<div class="principle-card">
+<h2>3. Liskov Substitution Principle (LSP)</h2>
+<div class="metric-list">
+<h3>🔍 Métricas SonarQube:</h3>
+<ul>
+<li>Métodos que panic()</li>
+<li>Validaciones de tipo con type assertions</li>
+<li>Interfaces no satisfechas completamente</li>
+</ul>
+</div>
+<div class="metric-list">
+<h3>📊 Umbral Retail:</h3>
+<p>Subtipo no puede reemplazar al tipo base sin romper funcionalidad</p>
+</div>
+<h3>💳 Ejemplo Retail (Violación):</h3>
+<pre><code class="language-go">type PaymentMethod interface {
+    Process(amount float64) error
+    Refund(amount float64) error
+}
+
+type CreditCardPayment struct{}
+
+func (ccp *CreditCardPayment) Process(amount float64) error {
+    // Procesar pago con tarjeta
+    return nil
+}
+
+func (ccp *CreditCardPayment) Refund(amount float64) error {
+    // Procesar reembolso
+    return nil
+}
+
+type CashPayment struct{}
+
+func (cp *CashPayment) Process(amount float64) error {
+    // Procesar pago en efectivo
+    return nil
+}
+
+func (cp *CashPayment) Refund(amount float64) error {
+    panic("no se puede reembolsar efectivo")
+}</code></pre>
+<div class="violation-alert">⚠️ Violación: CashPayment no debería implementar Refund</div>
+<button class="solution-btn">Mostrar Solución</button>
+<div id="lsp-solution" class="solution-content">
+<h3>🛠 Solución (Refactor):</h3>
+<pre><code class="language-go">type PaymentProcessor interface {
+    Process(amount float64) error
+}
+
+type RefundablePayment interface {
+    PaymentProcessor
+    Refund(amount float64) error
+}
+
+type CreditCardPayment struct{}
+
+func (ccp *CreditCardPayment) Process(amount float64) error {
+    // Procesar pago con tarjeta
+    return nil
+}
+
+func (ccp *CreditCardPayment) Refund(amount float64) error {
+    // Procesar reembolso
+    return nil
+}
+
+type CashPayment struct{}
+
+func (cp *CashPayment) Process(amount float64) error {
+    // Procesar pago en efectivo
+    return nil
+}</code></pre>
+</div>
+</div>
+<!-- ISP -->
+<div class="principle-card">
+<h2>4. Interface Segregation Principle (ISP)</h2>
+<div class="metric-list">
+<h3>🔍 Métricas SonarQube:</h3>
+<ul>
+<li>Interfaces con &gt; 5 métodos</li>
+<li>Métodos no implementados</li>
+<li>Structs con métodos vacíos</li>
+</ul>
+</div>
+<div class="metric-list">
+<h3>📊 Umbral Retail:</h3>
+<p>Más del 20% de métodos no utilizados</p>
+</div>
+<h3>👥 Ejemplo Retail (Violación):</h3>
+<pre><code class="language-go">type UserService interface {
+    CreateCustomer(customer Customer) error
+    GetCustomer(id string) (Customer, error)
+    UpdateCustomer(customer Customer) error
+    GenerateSalesReport(from, to time.Time) (Report, error)
+    GetInventoryReport() (InventoryReport, error)
+}
+
+type CustomerService struct{}
+
+func (cs *CustomerService) CreateCustomer(customer Customer) error { /* ... */ }
+func (cs *CustomerService) GetCustomer(id string) (Customer, error) { /* ... */ }
+func (cs *CustomerService) UpdateCustomer(customer Customer) error { /* ... */ }
+
+func (cs *CustomerService) GenerateSalesReport(from, to time.Time) (Report, error) {
+    panic("no implementado")
+}
+
+func (cs *CustomerService) GetInventoryReport() (InventoryReport, error) {
+    panic("no implementado")
+}</code></pre>
+<div class="violation-alert">⚠️ Violación: CustomerService implementa métodos que no necesita</div>
+<button class="solution-btn">Mostrar Solución</button>
+<div id="isp-solution" class="solution-content">
+<h3>🛠 Solución (Refactor):</h3>
+<pre><code class="language-go">type CustomerManager interface {
+    CreateCustomer(customer Customer) error
+    GetCustomer(id string) (Customer, error)
+    UpdateCustomer(customer Customer) error
+}
+
+type ReportGenerator interface {
+    GenerateSalesReport(from, to time.Time) (Report, error)
+    GetInventoryReport() (InventoryReport, error)
+}
+
+type BasicCustomerService struct{}
+
+func (bcs *BasicCustomerService) CreateCustomer(customer Customer) error { /* ... */ }
+func (bcs *BasicCustomerService) GetCustomer(id string) (Customer, error) { /* ... */ }
+func (bcs *BasicCustomerService) UpdateCustomer(customer Customer) error { /* ... */ }
+
+type AdminService struct {
+    BasicCustomerService
+    // Implementa ReportGenerator también
+}</code></pre>
+</div>
+</div>
+<!-- DIP -->
+<div class="principle-card">
+<h2>5. Dependency Inversion Principle (DIP)</h2>
+<div class="metric-list">
+<h3>🔍 Métricas SonarQube:</h3>
+<ul>
+<li>Instanciaciones directas con new</li>
+<li>Dependencias de structs concretos</li>
+<li>Alto acoplamiento entre paquetes</li>
+</ul>
+</div>
+<div class="metric-list">
+<h3>📊 Umbral Retail:</h3>
+<p>Dependencias directas a implementaciones concretas</p>
+</div>
+<h3>🔄 Ejemplo Retail (Violación):</h3>
+<pre><code class="language-go">type OrderService struct {
+    mailer *SMTPMailer
+}
+
+func NewOrderService() *OrderService {
+    return &amp;OrderService{
+        mailer: &amp;SMTPMailer{},
+    }
+}
+
+func (os *OrderService) Process(order Order) error {
+    // Procesar pedido
+    return os.mailer.SendConfirmation(order)
+}</code></pre>
+<div class="violation-alert">⚠️ Violación: Acoplado directamente a SMTPMailer</div>
+<button class="solution-btn">Mostrar Solución</button>
+<div id="dip-solution" class="solution-content">
+<h3>🛠 Solución (Refactor):</h3>
+<pre><code class="language-go">type Mailer interface {
+    SendConfirmation(order Order) error
+}
+
+type OrderService struct {
+    mailer Mailer
+}
+
+func NewOrderService(mailer Mailer) *OrderService {
+    return &amp;OrderService{
+        mailer: mailer,
+    }
+}
+
+func (os *OrderService) Process(order Order) error {
+    // Procesar pedido
+    return os.mailer.SendConfirmation(order)
+}
+
+// Implementación concreta
+type SMTPMailer struct{}
+
+func (sm *SMTPMailer) SendConfirmation(order Order) error { /* ... */ }
+
+// Configuración
+mailer := &amp;SMTPMailer{}
+orderService := NewOrderService(mailer)</code></pre>
+</div>
+</div>
+<!-- Configuración SonarQube -->
+<div class="ci-config">
+<h2>⚙️ Configuración SonarQube para Go</h2>
+<pre><code class="language-yaml"># sonar-project.properties
+sonar.projectKey=retail-system-go
+sonar.projectName=Retail System (Go)
+sonar.sources=.
+sonar.exclusions=**/*_test.go,**/vendor/**,**/testdata/**
+sonar.go.coverage.reportPaths=coverage.out
+sonar.go.tests.reportPaths=test-report.xml
+
+# Reglas específicas para SOLID
+sonar.go.golint.reportPaths=golint-report.out
+sonar.go.govet.reportPaths=govet-report.out</code></pre>
+<div class="quality-gate">
+<h3>📈 Quality Gates para Retail:</h3>
+<ul>
+<li><strong>Cobertura de tests:</strong> &gt; 80% (Core business)</li>
+<li><strong>Duplicados:</strong> &lt; 5%</li>
+<li><strong>Vulnerabilidades críticas:</strong> 0</li>
+<li><strong>Deuda técnica:</strong> &lt; 3 días</li>
+<li><strong>Issues bloqueantes:</strong> 0</li>
+</ul>
+</div>
+</div>
+<!-- Caso de estudio -->
+<div class="principle-card">
+<h2>🛍️ Caso de Estudio: Sistema de Inventario</h2>
+<pre><code class="language-go">type InventoryService struct {
+    db *sql.DB
+}
+
+func (is *InventoryService) Restock(productID string, quantity int) error {
+    // Violación SRP: Mucha lógica en un método
+    
+    // 1. Validar
+    if quantity &lt;= 0 {
+        return errors.New("cantidad inválida")
+    }
+    
+    // 2. Obtener producto
+    product, err := is.getProduct(productID)
+    if err != nil {
+        return err
+    }
+    
+    // 3. Actualizar stock
+    product.Stock += quantity
+    if err := is.updateProduct(product); err != nil {
+        return err
+    }
+    
+    // 4. Notificar si stock excede el 80%
+    if product.Stock &gt; int(float64(product.MaxStock)*0.8) {
+        mailer := &amp;SMTPMailer{}
+        if err := mailer.NotifyExcessStock(product); err != nil {
+            return err
+        }
+    }
+    
+    return nil
+}
+
+func (is *InventoryService) getProduct(productID string) (Product, error) { /* ... */ }
+func (is *InventoryService) updateProduct(product Product) error { /* ... */ }</code></pre>
+<button class="solution-btn">Mostrar Análisis</button>
+<div id="case-study-solution" class="solution-content">
+<h3>🔎 Violaciones Detectadas:</h3>
+<ul>
+<li><strong>SRP:</strong> Maneja validación, acceso a BD, lógica de negocio y notificaciones</li>
+<li><strong>DIP:</strong> Acoplado directamente a sql.DB y SMTPMailer</li>
+<li><strong>OCP:</strong> Difícil de extender para nuevos tipos de notificaciones</li>
+</ul>
+<h3>🛠 Refactor Sugerido:</h3>
+<pre><code class="language-go">type ProductRepository interface {
+    GetProduct(productID string) (Product, error)
+    UpdateProduct(product Product) error
+}
+
+type Notifier interface {
+    NotifyExcessStock(product Product) error
+}
+
+type InventoryService struct {
+    repo     ProductRepository
+    notifier Notifier
+}
+
+func NewInventoryService(repo ProductRepository, notifier Notifier) *InventoryService {
+    return &amp;InventoryService{
+        repo:     repo,
+        notifier: notifier,
+    }
+}
+
+func (is *InventoryService) Restock(productID string, quantity int) error {
+    if quantity &lt;= 0 {
+        return errors.New("cantidad inválida")
+    }
+    
+    product, err := is.repo.GetProduct(productID)
+    if err != nil {
+        return err
+    }
+    
+    product.Stock += quantity
+    if err := is.repo.UpdateProduct(product); err != nil {
+        return err
+    }
+    
+    if product.Stock &gt; int(float64(product.MaxStock)*0.8) {
+        return is.notifier.NotifyExcessStock(product)
+    }
+    
+    return nil
+}
+
+// Implementaciones concretas
+type SQLProductRepository struct {
+    db *sql.DB
+}
+
+func (spr *SQLProductRepository) GetProduct(productID string) (Product, error) { /* ... */ }
+func (spr *SQLProductRepository) UpdateProduct(product Product) error { /* ... */ }
+
+type EmailNotifier struct {
+    mailer *SMTPMailer
+}
+
+func (en *EmailNotifier) NotifyExcessStock(product Product) error { /* ... */ }
+
+// Configuración
+db, _ := sql.Open("postgres", "...")
+repo := &amp;SQLProductRepository{db: db}
+notifier := &amp;EmailNotifier{mailer: &amp;SMTPMailer{}}
+service := NewInventoryService(repo, notifier)</code></pre>
+</div>
+</div>
+<!-- Recursos adicionales -->
+<div class="resources">
+<h2>📚 Recursos Adicionales</h2>
+<ul>
+<li><a href="https://golang.org/doc/effective_go.html" target="_blank" rel="noopener">Effective Go</a></li>
+<li><a href="https://rules.sonarsource.com/go" target="_blank" rel="noopener">Reglas SonarQube para Go</a></li>
+<li><a href="https://github.com/golang/go/wiki/CodeReviewComments" target="_blank" rel="noopener">Comentarios de revisión de código Go</a></li>
+<li><a href="https://martinfowler.com/articles/is-quality-worth-cost.html" target="_blank" rel="noopener">El valor de la calidad en retail</a></li>
+</ul>
+</div>
+</div>
+<p>
+<script>
+function toggleSolution(id) {
+    const element = document.getElementById(id);
+    if (element.style.display === 'block') {
+        element.style.display = 'none';
+    } else {
+        element.style.display = 'block';
+    }
+}
+</script>
+</p>
+</body>
+</html>

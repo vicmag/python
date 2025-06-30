@@ -1,0 +1,127 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Dev_QA_y_Negocio}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+## Colaboración Interáreas en Proyectos con TDD
+
+### Roles y Responsabilidades en TDD
+
+#### Área de Negocio
+
+##### Responsabilidades:
+
+  * Definir historias de usuario claras y completas
+  * Especificar criterios de aceptación detallados
+  * Participar en la priorización de features
+  * Validar que los tests reflejen los requisitos del negocio
+
+##### Colaboración con:
+
+  * **QA:** Compartir conocimiento del dominio para diseño de tests
+  * **Desarrollo:** Aclarar requisitos y reglas de negocio
+
+#### Área de QA
+
+##### Responsabilidades:
+
+  * Asesorar en el diseño de tests unitarios y de integración
+  * Definir estrategias de automatización
+  * Validar la cobertura de pruebas
+  * Garantizar la calidad del pipeline CI/CD
+
+##### Colaboración con:
+
+  * **Negocio:** Traducir requisitos a casos de prueba
+  * **Desarrollo:** Pair programming en tests complejos
+
+#### Área de Desarrollo
+
+##### Responsabilidades:
+
+  * Implementar tests unitarios antes del código (fase roja)
+  * Desarrollar código que pase los tests (fase verde)
+  * Refactorizar manteniendo los tests pasando
+  * Garantizar la mantenibilidad del código
+
+##### Colaboración con:
+
+  * **Negocio:** Validar entendimiento de requisitos
+  * **QA:** Integrar pruebas en el pipeline CI
+
+### Flujo de Trabajo Colaborativo
+
+1
+
+#### Definición de Requisitos
+
+**Negocio + QA + Desarrollo** trabajan juntos para:
+
+  * Refinar historias de usuario
+  * Definir criterios de aceptación testables
+  * Establecer Definition of Done
+
+2
+
+#### Diseño de Pruebas
+
+**QA + Desarrollo** colaboran para:
+
+  * Crear tests unitarios basados en criterios de aceptación
+  * Definir casos límite y escenarios alternativos
+  * Establecer estándares de testing
+
+3
+
+#### Implementación TDD
+
+**Desarrollo** ejecuta el ciclo TDD:
+
+  1. Escribe test fallido (Rojo)
+  2. Implementa código mínimo para pasar test (Verde)
+  3. Refactoriza manteniendo tests pasando
+
+**QA** revisa cobertura y calidad de pruebas
+
+4
+
+#### Validación y Retroalimentación
+
+**Negocio** valida que los tests cubren los requisitos
+
+**QA** ejecuta pruebas de integración y regresión
+
+**Todos** participan en retrospectivas para mejorar el proceso
+
+### Beneficios de esta Colaboración
+
+#### Calidad Incrementada
+
+Detección temprana de errores y requisitos ambiguos
+
+#### Alineación Continua
+
+Todos comparten el mismo entendimiento del producto
+
+#### Documentación Viva
+
+Los tests sirven como especificación ejecutable
+
+#### Reducción de Redespliegues
+
+Menos bugs llegan a producción gracias a las pruebas tempranas
+
+\end{minted}
+\end{document}

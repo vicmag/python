@@ -1,0 +1,172 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_2_Fase_Roja}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Prueba Unitaria - Escenario de Prueba 2 (Fase Red TDD)
+
+Esta prueba unitaria corresponde al Escenario de Prueba 2: Configuración de
+Nivel Mínimo. Estamos en la fase **Red** de **TDD** , donde la prueba falla
+porque la implementación aún no existe.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Código de la Prueba Unitaria
+
+Copiar Código de Prueba
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    import static org.mockito.Mockito.*;
+    
+    class ProductServiceTest {
+    
+        @Test
+        void whenSetMinimumStockLevel_thenLevelIsSaved() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            ProductService productService = new ProductService(productRepository);
+            Product product = new Product("Camiseta Azul", 20);
+            int newMinimumStockLevel = 15;
+    
+            // Act
+            productService.setMinimumStockLevel(product, newMinimumStockLevel);
+    
+            // Assert
+            verify(productRepository).save(product);
+            assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+        }
+    }
+        
+
+## Interfaces y Clases del Dominio
+
+Copiar Interfaces y Clases
+
+    
+    
+    // Product.java (Modelo de Dominio)
+    package com.store.domain.model;
+    
+    public class Product {
+        private String name;
+        private int stock;
+        private int minimumStockLevel;
+    
+        public Product(String name, int stock) {
+            this.name = name;
+            this.stock = stock;
+        }
+    
+        public String getName() {
+            return name;
+        }
+    
+        public int getStock() {
+            return stock;
+        }
+    
+        public int getMinimumStockLevel() {
+            return minimumStockLevel;
+        }
+    
+        public void setMinimumStockLevel(int minimumStockLevel) {
+            this.minimumStockLevel = minimumStockLevel;
+        }
+    }
+    
+    // ProductRepository.java (Puerto de Dominio)
+    package com.store.domain.port;
+    
+    import com.store.domain.model.Product;
+    
+    public interface ProductRepository {
+        void save(Product product);
+    }
+    
+    // ProductService.java (Servicio de Dominio)
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+    
+        public ProductService(ProductRepository productRepository) {
+            this.productRepository = productRepository;
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+            // Implementación pendiente (Fase Red de TDD)
+        }
+    }
+        
+
+## Uso de SOLID
+
+  * **Single Responsibility Principle (SRP)** : Cada clase tiene una única responsabilidad. Por ejemplo, `ProductService` se encarga de la lógica de negocio relacionada con el stock.
+  * **Open/Closed Principle (OCP)** : El diseño permite extender el comportamiento (por ejemplo, añadir nuevos tipos de notificaciones) sin modificar el código existente.
+  * **Liskov Substitution Principle (LSP)** : Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento del sistema.
+  * **Interface Segregation Principle (ISP)** : `ProductRepository` define una interfaz específica para guardar productos, sin imponer métodos innecesarios.
+  * **Dependency Inversion Principle (DIP)** : `ProductService` depende de la abstracción `ProductRepository`, no de una implementación concreta.
+
+## Fase Red de TDD
+
+En esta fase, la prueba unitaria está diseñada para fallar porque la
+implementación de `setMinimumStockLevel` en `ProductService` aún no existe.
+Esto es intencional en TDD, ya que primero escribimos la prueba (que falla) y
+luego implementamos el código para hacerla pasar.
+
+\end{minted}
+\end{document}

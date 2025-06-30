@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Coverage_en_Java</title>
+</head>
+<body>
+<h1>Cobertura de Pruebas Unitarias (Coverage) y su Relación con TDD</h1>
+<h2>¿Qué es el Coverage en Pruebas Unitarias?</h2>
+<p>El <strong>coverage</strong> (o cobertura de pruebas) es una métrica que indica qué porcentaje de tu código fuente está siendo ejecutado y verificado por tus pruebas unitarias. Se puede medir en diferentes aspectos:</p>
+<ul>
+<li><strong>Cobertura de líneas:</strong> Porcentaje de líneas de código ejecutadas</li>
+<li><strong>Cobertura de ramas:</strong> Porcentaje de caminos condicionales probados (if/else, switch)</li>
+<li><strong>Cobertura de métodos:</strong> Porcentaje de métodos/funciones probados</li>
+</ul>
+<div class="note">
+<p>Un buen coverage (generalmente 80% o más) indica que la mayor parte de tu código está siendo probado, lo que reduce la probabilidad de bugs ocultos. Sin embargo, un coverage alto no garantiza que las pruebas sean significativas o cubran todos los casos posibles.</p>
+</div>
+<h2>¿Cómo afecta TDD al Coverage?</h2>
+<p>El <strong>Desarrollo Guiado por Pruebas (TDD)</strong> sigue el ciclo <strong>"Red-Green-Refactor"</strong>:</p>
+<ol>
+<li><strong>Red:</strong> Escribir una prueba que falle para una funcionalidad no implementada</li>
+<li><strong>Green:</strong> Implementar el código mínimo para que la prueba pase</li>
+<li><strong>Refactor:</strong> Mejorar el código sin romper la prueba</li>
+</ol>
+<h3>Impacto en el Coverage:</h3>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>✅ Coverage alto por diseño, ya que solo se escribe código para hacer pasar pruebas explícitas</li>
+<li>✅ Se evita código no probado porque el código nace de las pruebas</li>
+<li>✅ Cada funcionalidad tiene al menos una prueba asociada</li>
+</ul>
+<p><strong>Consideraciones:</strong></p>
+<ul>
+<li>⚠️ El coverage alto no garantiza pruebas completas (podrían faltar casos límite)</li>
+<li>⚠️ Se debe cuidar la calidad de las pruebas, no solo la cantidad</li>
+</ul>
+<h2>Configuración de JaCoCo para Reportes de Coverage en Java</h2>
+<p>JaCoCo es una herramienta popular para medir cobertura de código en proyectos Java. A continuación, cómo configurarlo:</p>
+<h3>1. Configuración en Maven</h3>
+<p>Agrega el plugin JaCoCo en tu <code>pom.xml</code>:</p>
+<pre>&lt;project&gt;
+    ...
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.jacoco&lt;/groupId&gt;
+                &lt;artifactId&gt;jacoco-maven-plugin&lt;/artifactId&gt;
+                &lt;version&gt;0.8.7&lt;/version&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;prepare-agent&lt;/goal&gt;
+                        &lt;/goals&gt;
+                    &lt;/execution&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;report&lt;/id&gt;
+                        &lt;phase&gt;test&lt;/phase&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;report&lt;/goal&gt;
+                        &lt;/goals&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+    ...
+&lt;/project&gt;
+</pre>
+<h3>2. Ejecución de Pruebas con Coverage</h3>
+<p>Ejecuta las pruebas con Maven:</p>
+<pre>mvn clean test
+</pre>
+<p>Esto generará un reporte en <code>target/site/jacoco/index.html</code> que puedes abrir en tu navegador.</p>
+<h3>3. Configuración de Umbrales de Coverage</h3>
+<p>Puedes exigir un mínimo de coverage en tu build:</p>
+<pre>&lt;plugin&gt;
+    &lt;groupId&gt;org.jacoco&lt;/groupId&gt;
+    &lt;artifactId&gt;jacoco-maven-plugin&lt;/artifactId&gt;
+    &lt;version&gt;0.8.7&lt;/version&gt;
+    &lt;configuration&gt;
+        &lt;rules&gt;
+            &lt;rule&gt;
+                &lt;element&gt;BUNDLE&lt;/element&gt;
+                &lt;limits&gt;
+                    &lt;limit&gt;
+                        &lt;counter&gt;LINE&lt;/counter&gt;
+                        &lt;value&gt;COVEREDRATIO&lt;/value&gt;
+                        &lt;minimum&gt;0.80&lt;/minimum&gt;
+                    &lt;/limit&gt;
+                &lt;/limits&gt;
+            &lt;/rule&gt;
+        &lt;/rules&gt;
+    &lt;/configuration&gt;
+    &lt;executions&gt;
+        &lt;execution&gt;
+            &lt;id&gt;check-coverage&lt;/id&gt;
+            &lt;goals&gt;
+                &lt;goal&gt;check&lt;/goal&gt;
+            &lt;/goals&gt;
+        &lt;/execution&gt;
+    &lt;/executions&gt;
+&lt;/plugin&gt;
+</pre>
+<div class="warning">
+<p>Con esta configuración, el build fallará si el coverage de líneas es menor al 80%. Ajusta el valor según tus necesidades.</p>
+</div>
+<h2>Ejemplo Práctico</h2>
+<p>Supongamos que tenemos una clase <code>Calculadora.java</code>:</p>
+<pre>public class Calculadora {
+    public int sumar(int a, int b) {
+        return a + b;
+    }
+    
+    public int restar(int a, int b) {
+        return a - b;
+    }
+}
+</pre>
+<p>Y su prueba unitaria <code>CalculadoraTest.java</code>:</p>
+<pre>import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class CalculadoraTest {
+    @Test
+    public void testSumar() {
+        Calculadora calc = new Calculadora();
+        assertEquals(5, calc.sumar(2, 3));
+    }
+    
+    // Falta probar el método restar
+}
+</pre>
+<p>Al ejecutar <code>mvn test</code>, JaCoCo mostrará:</p>
+<ul>
+<li>100% coverage para el método <code>sumar</code></li>
+<li>0% coverage para el método <code>restar</code></li>
+<li>Cobertura total del 50% (si solo tenemos estos dos métodos)</li>
+</ul>
+<div class="note">
+<p>Este ejemplo muestra cómo el coverage ayuda a identificar código no probado. En TDD, esto no debería ocurrir porque primero escribiríamos la prueba para <code>restar</code> antes de implementar el método.</p>
+</div>
+<h2>Conclusión</h2>
+<ul>
+<li>El coverage es una métrica valiosa para evaluar la extensión de tus pruebas</li>
+<li>TDD naturalmente tiende a producir alto coverage</li>
+<li>JaCoCo es una herramienta efectiva para medir coverage en Java</li>
+<li>Un coverage alto es deseable, pero no sustituye pruebas de calidad</li>
+</ul>
+<p>Recuerda: "El coverage no es un fin en sí mismo, sino una guía para escribir mejor código y pruebas más completas."</p>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ejemplo_mocks</title>
+</head>
+<body>
+<section class="lesson-content">
+<h2>Lección: Uso de Mocks con Testify en Go - Casos del Sector Retail</h2>
+<p>En esta lección aprenderás cómo usar <code>testify/mock</code> en Go para representar el comportamiento de dependencias simuladas mediante interfaces, un enfoque común en arquitecturas limpias como la hexagonal, especialmente útil en aplicaciones de retail.</p>
+<h3>Ejemplo 1: Repositorio de Productos</h3>
+<p>Simular la lectura y guardado de productos desde una base de datos.</p>
+<pre><code>// Interface en el dominio
+type ProductRepository interface {
+    FindByBarcode(barcode string) (*Product, error)
+    Save(product *Product) error
+}
+
+// Mock
+type MockProductRepository struct {
+    mock.Mock
+}
+
+func (m *MockProductRepository) FindByBarcode(barcode string) (*Product, error) {
+    args := m.Called(barcode)
+    if args.Get(0) == nil {
+        return nil, args.Error(1)
+    }
+    return args.Get(0).(*Product), args.Error(1)
+}
+
+func (m *MockProductRepository) Save(product *Product) error {
+    args := m.Called(product)
+    return args.Error(0)
+}
+</code></pre>
+<h3>Ejemplo 2: Servicio de Notificaciones de Stock Bajo</h3>
+<p>Enviar alertas cuando un producto está por agotarse.</p>
+<pre><code>// Interface
+type NotificationService interface {
+    NotifyLowStock(productID string, currentStock int) error
+}
+
+// Mock
+type MockNotificationService struct {
+    mock.Mock
+}
+
+func (m *MockNotificationService) NotifyLowStock(productID string, currentStock int) error {
+    args := m.Called(productID, currentStock)
+    return args.Error(0)
+}
+</code></pre>
+<h3>Ejemplo 3: Servicio de Pagos</h3>
+<p>Simular el proceso de pago durante una compra en caja.</p>
+<pre><code>// Interface
+type PaymentGateway interface {
+    Charge(cardNumber string, amount float64) (string, error)
+}
+
+// Mock
+type MockPaymentGateway struct {
+    mock.Mock
+}
+
+func (m *MockPaymentGateway) Charge(cardNumber string, amount float64) (string, error) {
+    args := m.Called(cardNumber, amount)
+    return args.String(0), args.Error(1)
+}
+</code></pre>
+<h3>Ejemplo 4: Servicio de Turnos de Empleados</h3>
+<p>Simular el agendamiento de turnos para empleados en sucursales.</p>
+<pre><code>// Interface
+type ShiftScheduler interface {
+    Schedule(employeeID string, shift string) error
+}
+
+// Mock
+type MockShiftScheduler struct {
+    mock.Mock
+}
+
+func (m *MockShiftScheduler) Schedule(employeeID string, shift string) error {
+    args := m.Called(employeeID, shift)
+    return args.Error(0)
+}
+</code></pre>
+<h3>Ejemplo 5: Cliente de API de Proveedores</h3>
+<p>Simula un cliente externo que consulta el stock en tiempo real desde proveedores.</p>
+<pre><code>// Interface
+type SupplierAPI interface {
+    GetStockLevel(productCode string) (int, error)
+}
+
+// Mock
+type MockSupplierAPI struct {
+    mock.Mock
+}
+
+func (m *MockSupplierAPI) GetStockLevel(productCode string) (int, error) {
+    args := m.Called(productCode)
+    return args.Int(0), args.Error(1)
+}
+</code></pre>
+<h3>Ventajas del Uso de Mocks con Interfaces</h3>
+<ul>
+<li>Permite pruebas unitarias aisladas sin depender de infraestructura real.</li>
+<li>Facilita validar interacciones: si se llamó, cuántas veces, con qué argumentos.</li>
+<li>Ayuda a diseñar servicios desacoplados siguiendo el principio de inversión de dependencias (D de SOLID).</li>
+<li>Simula condiciones de error, latencia o éxito controlado sin impactar entornos reales.</li>
+</ul>
+<p>En entornos del sector retail, donde múltiples servicios y fuentes de datos interactúan (sistemas de inventario, cajas, ERPs, proveedores), el uso de mocks bien diseñados permite iterar más rápido con seguridad.</p>
+</section>
+</body>
+</html>

@@ -1,0 +1,186 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_2_Fase_Verde}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Prueba Unitaria - Escenario de Prueba 2 (Fase Green TDD)
+
+Hemos implementado la lógica necesaria en el servicio de dominio para que la
+prueba unitaria pase. Ahora estamos en la fase **Green** de **TDD**.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Código de la Prueba Unitaria (Fase Green)
+
+Copiar Código de Prueba
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    import static org.mockito.Mockito.*;
+    
+    class ProductServiceTest {
+    
+        @Test
+        void whenSetMinimumStockLevel_thenLevelIsSaved() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            ProductService productService = new ProductService(productRepository);
+            Product product = new Product("Camiseta Azul", 20);
+            int newMinimumStockLevel = 15;
+    
+            // Act
+            productService.setMinimumStockLevel(product, newMinimumStockLevel);
+    
+            // Assert
+            verify(productRepository).save(product);
+            assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+        }
+    }
+        
+
+## Implementación del Servicio de Dominio (Fase Green)
+
+Copiar Implementación del Servicio
+
+    
+    
+    // ProductService.java (Servicio de Dominio)
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+    
+        public ProductService(ProductRepository productRepository) {
+            this.productRepository = productRepository;
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+            // Validar que el nivel mínimo sea mayor que cero
+            if (minimumStockLevel <= 0) {
+                throw new IllegalArgumentException("El nivel mínimo de stock debe ser mayor que cero.");
+            }
+    
+            // Establecer el nivel mínimo de stock
+            product.setMinimumStockLevel(minimumStockLevel);
+    
+            // Guardar el producto actualizado en el repositorio
+            productRepository.save(product);
+        }
+    }
+        
+
+## Interfaces y Clases del Dominio
+
+Copiar Interfaces y Clases
+
+    
+    
+    // Product.java (Modelo de Dominio)
+    package com.store.domain.model;
+    
+    public class Product {
+        private String name;
+        private int stock;
+        private int minimumStockLevel;
+    
+        public Product(String name, int stock) {
+            this.name = name;
+            this.stock = stock;
+        }
+    
+        public String getName() {
+            return name;
+        }
+    
+        public int getStock() {
+            return stock;
+        }
+    
+        public int getMinimumStockLevel() {
+            return minimumStockLevel;
+        }
+    
+        public void setMinimumStockLevel(int minimumStockLevel) {
+            this.minimumStockLevel = minimumStockLevel;
+        }
+    }
+    
+    // ProductRepository.java (Puerto de Dominio)
+    package com.store.domain.port;
+    
+    import com.store.domain.model.Product;
+    
+    public interface ProductRepository {
+        void save(Product product);
+    }
+        
+
+## Uso de SOLID
+
+  * **Single Responsibility Principle (SRP)** : `ProductService` tiene una única responsabilidad: gestionar la lógica de negocio relacionada con el stock.
+  * **Open/Closed Principle (OCP)** : El diseño permite extender el comportamiento (por ejemplo, añadir validaciones adicionales) sin modificar el código existente.
+  * **Liskov Substitution Principle (LSP)** : Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento del sistema.
+  * **Interface Segregation Principle (ISP)** : `ProductRepository` define una interfaz específica para guardar productos, sin imponer métodos innecesarios.
+  * **Dependency Inversion Principle (DIP)** : `ProductService` depende de la abstracción `ProductRepository`, no de una implementación concreta.
+
+## Fase Green de TDD
+
+En esta fase, hemos implementado la lógica en `ProductService` para que la
+prueba unitaria pase. La validación del nivel mínimo de stock y el guardado
+del producto en el repositorio están ahora completos.
+
+\end{minted}
+\end{document}

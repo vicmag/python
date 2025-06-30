@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_1_Fase_Refactor</title>
+</head>
+<body>
+<h1>Fase Refactor: Mejoras al Código Manteniendo las Pruebas Verdes</h1>
+<p>En esta fase, se realizan mejoras en el código sin alterar su comportamiento, asegurando que las pruebas sigan pasando. Se refactoriza el método <code>CheckLowStock</code> para mejorar su claridad y mantenibilidad.</p>
+<h2>Archivo Actualizado</h2>
+<h3>1. Archivo: <code>domain/product_service.go</code></h3>
+<pre><code>
+package domain
+
+import (
+    "errors"
+)
+
+// ProductService contiene la lógica de negocio para gestionar productos
+type ProductService struct {
+    repo ProductRepository
+}
+
+// NewProductService crea una nueva instancia de ProductService
+func NewProductService(repo ProductRepository) *ProductService {
+    return &amp;ProductService{repo: repo}
+}
+
+// SetMinStock establece el nivel mínimo de stock para un producto
+func (s *ProductService) SetMinStock(productID string, minStock int) error {
+    if minStock &lt;= 0 {
+        return ErrInvalidMinStock
+    }
+
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    product.MinStock = minStock
+    return s.repo.Save(product)
+}
+
+// CheckLowStock verifica si el stock de un producto está por debajo del nivel mínimo
+func (s *ProductService) CheckLowStock(productID string) bool {
+    product, err := s.getProductByID(productID)
+    if err != nil {
+        return false // Si hay un error, no se genera una alerta
+    }
+
+    return s.isStockBelowMinimum(product)
+}
+
+// getProductByID obtiene un producto por su ID
+func (s *ProductService) getProductByID(productID string) (*Product, error) {
+    return s.repo.FindByID(productID)
+}
+
+// isStockBelowMinimum verifica si el stock actual está por debajo del nivel mínimo
+func (s *ProductService) isStockBelowMinimum(product *Product) bool {
+    return product.CurrentStock &lt;= product.MinStock
+}
+
+// ErrInvalidMinStock es un error personalizado para niveles mínimos inválidos
+var ErrInvalidMinStock = errors.New("el nivel mínimo de stock debe ser mayor que cero")
+    </code></pre>
+<h2>Explicación de los Cambios</h2>
+<ul>
+<li><strong>Extracción de Métodos</strong>: Se extraen dos métodos nuevos, <code>getProductByID</code> y <code>isStockBelowMinimum</code>, para mejorar la claridad y reutilización del código.</li>
+<li><strong>Mejora de Legibilidad</strong>: El método <code>CheckLowStock</code> ahora es más legible y se enfoca en la lógica de alto nivel, delegando las operaciones específicas a métodos auxiliares.</li>
+<li><strong>Mantenibilidad</strong>: Al dividir la lógica en métodos más pequeños, el código es más fácil de mantener y probar.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>Las pruebas deberían seguir pasando (fase verde), ya que las mejoras no alteran el comportamiento existente.</p>
+</body>
+</html>

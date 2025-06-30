@@ -1,0 +1,210 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_2_Fase_Refactorización}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Prueba Unitaria - Escenario de Prueba 2 (Fase Refactor TDD)
+
+Hemos refactorizado el código para mejorar su claridad, mantenibilidad y
+adherencia a los principios SOLID. Ahora estamos en la fase **Refactor** de
+**TDD**.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Código de la Prueba Unitaria (Refactorizada)
+
+Copiar Código de Prueba
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    import static org.mockito.Mockito.*;
+    
+    class ProductServiceTest {
+    
+        @Test
+        void whenSetMinimumStockLevel_thenLevelIsSaved() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            ProductService productService = new ProductService(productRepository);
+            Product product = new Product("Camiseta Azul", 20);
+            int newMinimumStockLevel = 15;
+    
+            // Act
+            productService.setMinimumStockLevel(product, newMinimumStockLevel);
+    
+            // Assert
+            verify(productRepository).save(product);
+            assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+        }
+    
+        @Test
+        void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            ProductService productService = new ProductService(productRepository);
+            Product product = new Product("Camiseta Azul", 20);
+            int invalidMinimumStockLevel = 0;
+    
+            // Act & Assert
+            IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+            );
+            assertEquals("El nivel mínimo de stock debe ser mayor que cero.", exception.getMessage());
+            verify(productRepository, never()).save(product);
+        }
+    }
+        
+
+## Implementación del Servicio de Dominio (Refactorizada)
+
+Copiar Implementación del Servicio
+
+    
+    
+    // ProductService.java (Servicio de Dominio - Refactorizado)
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+    
+        public ProductService(ProductRepository productRepository) {
+            this.productRepository = productRepository;
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+            validateMinimumStockLevel(minimumStockLevel);
+            product.setMinimumStockLevel(minimumStockLevel);
+            productRepository.save(product);
+        }
+    
+        private void validateMinimumStockLevel(int minimumStockLevel) {
+            if (minimumStockLevel <= 0) {
+                throw new IllegalArgumentException("El nivel mínimo de stock debe ser mayor que cero.");
+            }
+        }
+    }
+        
+
+## Interfaces y Clases del Dominio (Refactorizadas)
+
+Copiar Interfaces y Clases
+
+    
+    
+    // Product.java (Modelo de Dominio - Refactorizado)
+    package com.store.domain.model;
+    
+    public class Product {
+        private final String name;
+        private final int stock;
+        private int minimumStockLevel;
+    
+        public Product(String name, int stock) {
+            this.name = name;
+            this.stock = stock;
+        }
+    
+        public String getName() {
+            return name;
+        }
+    
+        public int getStock() {
+            return stock;
+        }
+    
+        public int getMinimumStockLevel() {
+            return minimumStockLevel;
+        }
+    
+        public void setMinimumStockLevel(int minimumStockLevel) {
+            this.minimumStockLevel = minimumStockLevel;
+        }
+    }
+    
+    // ProductRepository.java (Puerto de Dominio - Refactorizado)
+    package com.store.domain.port;
+    
+    import com.store.domain.model.Product;
+    
+    public interface ProductRepository {
+        void save(Product product);
+    }
+        
+
+## Mejoras en la Refactorización
+
+  * **Extracción de Métodos** : Se extrajo la validación del nivel mínimo de stock en un método privado (`validateMinimumStockLevel`) para mejorar la claridad y reutilización.
+  * **Inmutabilidad Parcial** : Se hicieron los campos `name` y `stock` de `Product` finales para garantizar que no cambien después de la creación del objeto.
+  * **Pruebas Adicionales** : Se añadió una nueva prueba unitaria para validar el comportamiento cuando se proporciona un nivel mínimo de stock inválido.
+  * **Claridad del Código** : Se mejoró la legibilidad del código en `ProductService` y `Product`.
+
+## Uso de SOLID
+
+  * **Single Responsibility Principle (SRP)** : Cada clase y método tiene una única responsabilidad.
+  * **Open/Closed Principle (OCP)** : El diseño permite extender el comportamiento sin modificar el código existente.
+  * **Liskov Substitution Principle (LSP)** : Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento.
+  * **Interface Segregation Principle (ISP)** : `ProductRepository` define una interfaz específica y cohesiva.
+  * **Dependency Inversion Principle (DIP)** : `ProductService` depende de una abstracción (`ProductRepository`), no de una implementación concreta.
+
+## Fase Refactor de TDD
+
+En esta fase, hemos mejorado el código sin cambiar su comportamiento. Las
+pruebas unitarias siguen pasando, lo que garantiza que la refactorización no
+ha introducido errores.
+
+\end{minted}
+\end{document}

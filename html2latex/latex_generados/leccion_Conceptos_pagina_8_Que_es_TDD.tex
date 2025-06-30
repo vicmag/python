@@ -1,0 +1,75 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Que_es_TDD}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# TDD: Beneficios, Necesidad y Ciclo Red-Green-Refactor
+
+## ¿Por qué conviene utilizar TDD?
+
+El **Desarrollo Guiado por Pruebas (TDD)** es una metodología que ofrece
+múltiples beneficios:
+
+  * **Mejora la calidad del código** : Al escribir pruebas antes del código, se asegura que el código cumpla con los requisitos y funcione correctamente.
+  * **Facilita el mantenimiento** : Las pruebas actúan como una red de seguridad que permite refactorizar el código con confianza, evitando regresiones.
+  * **Fomenta el diseño modular** : TDD obliga a pensar en interfaces claras y componentes desacoplados, lo que resulta en un diseño más limpio y mantenible.
+  * **Documentación viva** : Las pruebas sirven como documentación del comportamiento esperado del sistema, lo que facilita la comprensión del código.
+  * **Reduce errores** : Al detectar problemas desde el inicio, se minimizan los errores que podrían surgir en etapas posteriores del desarrollo.
+
+## ¿Por qué es necesario hacer pruebas?
+
+Las pruebas son esenciales en el desarrollo de software por las siguientes
+razones:
+
+  * **Verificación de funcionalidad** : Aseguran que el código cumpla con los requisitos y funcione como se espera.
+  * **Detección temprana de errores** : Permiten identificar y corregir problemas antes de que lleguen a producción.
+  * **Confianza en el código** : Proporcionan seguridad al realizar cambios, ya que las pruebas validan que el comportamiento no se vea afectado.
+  * **Mejora la colaboración** : Las pruebas facilitan la integración de código en equipos, ya que garantizan que los cambios no rompan funcionalidades existentes.
+  * **Cumplimiento de estándares** : En muchos proyectos, las pruebas son un requisito para garantizar la calidad del software.
+
+## El Ciclo Red-Green-Refactor
+
+El ciclo **Red-Green-Refactor** es el núcleo de TDD y consta de tres etapas:
+
+  1. **Red (Rojo)** : 
+     * Escribir una prueba que falle. Esta prueba define el comportamiento deseado del código que aún no existe.
+     * El objetivo es asegurarse de que la prueba realmente verifica el comportamiento esperado y que el código actual no lo cumple.
+  2. **Green (Verde)** : 
+     * Escribir el código mínimo necesario para que la prueba pase. No es necesario que el código sea perfecto, solo debe cumplir con la prueba.
+     * El objetivo es obtener una implementación funcional que cumpla con los requisitos definidos por la prueba.
+  3. **Refactor (Refactorizar)** : 
+     * Mejorar el código sin cambiar su comportamiento. Esto incluye eliminar duplicación, mejorar la legibilidad y optimizar el rendimiento.
+     * El objetivo es mantener el código limpio y mantenible, asegurando que las pruebas sigan pasando.
+
+## ¿Por qué es necesario que la prueba falle primero?
+
+Es crucial que la prueba falle inicialmente por las siguientes razones:
+
+  * **Validar la prueba** : Si la prueba pasa sin escribir el código, puede que la prueba no esté verificando lo que se espera o que el comportamiento ya esté implementado por error.
+  * **Definir el comportamiento esperado** : La prueba fallida actúa como una especificación clara de lo que el código debe hacer.
+  * **Evitar falsos positivos** : Asegura que la prueba realmente detecta problemas y no pasa por coincidencia o por un error en su implementación.
+  * **Confirmar el progreso** : Verificar que la prueba pasa después de escribir el código confirma que el problema se ha resuelto correctamente.
+
+## Conclusión
+
+TDD es una metodología poderosa que mejora la calidad del software, facilita
+el mantenimiento y fomenta un diseño modular. El ciclo **Red-Green-Refactor**
+es fundamental para asegurar que el código cumpla con los requisitos y se
+mantenga limpio. Hacer que la prueba falle primero es esencial para validar su
+efectividad y garantizar que el código implementado resuelva el problema
+correctamente.
+
+\end{minted}
+\end{document}

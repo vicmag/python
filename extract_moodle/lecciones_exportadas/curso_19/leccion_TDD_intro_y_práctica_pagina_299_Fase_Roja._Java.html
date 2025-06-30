@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Roja._Java</title>
+</head>
+<body>
+<div class="tdd-cycle">
+<h3>Paso 1: Escribir una prueba que falle (Red) - Versión con Mocks Manuales</h3>
+<pre><code class="language-java">// src/test/java/com/store/domain/service/ProductServiceTest.java
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void increaseStock_ShouldIncrementExistingProductStock() {
+        // Arrange (Preparar)
+        // 1. Crear mock manualmente
+        ProductRepository productRepository = mock(ProductRepository.class);
+        
+        // 2. Crear servicio inyectando el mock manualmente
+        ProductService productService = new ProductService(productRepository);
+        
+        String productName = "Camiseta";
+        int initialStock = 10;
+        int incrementAmount = 5;
+        Product existingProduct = new Product(productName, initialStock);
+        
+        // 3. Configurar comportamiento del mock
+        when(productRepository.findByName(productName))
+            .thenReturn(existingProduct);
+        when(productRepository.save(any(Product.class)))
+            .thenAnswer(invocation -&gt; invocation.getArgument(0));
+
+        // Act (Actuar)
+        productService.increaseStock(productName, incrementAmount);
+
+        // Assert (Verificar)
+        verify(productRepository).findByName(productName);
+        verify(productRepository).save(argThat(product -&gt; 
+            product.getName().equals(productName) &amp;&amp; 
+            product.getStock() == initialStock + incrementAmount));
+    }
+
+    @Test
+    void increaseStock_ShouldThrowExceptionWhenIncrementIsNegative() {
+        // Arrange
+        // 1. Crear mock manualmente (aunque no se usará)
+        ProductRepository productRepository = mock(ProductRepository.class);
+        
+        // 2. Crear servicio
+        ProductService productService = new ProductService(productRepository);
+        
+        String productName = "Camiseta";
+        int negativeIncrement = -1;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, 
+            () -&gt; productService.increaseStock(productName, negativeIncrement));
+        
+        assertEquals("El incremento debe ser un valor positivo", exception.getMessage());
+        verifyNoInteractions(productRepository);
+    }
+}</code></pre>
+<h3>Consideraciones:</h3>
+<ul>
+<li><strong>Anotaciones alternas</strong>:
+<ul>
+<li>Se removió <code>@ExtendWith(MockitoExtension.class)</code></li>
+<li>Se removió <code>@Mock</code> para el repositorio</li>
+<li>Se removió <code>@InjectMocks</code> para el servicio</li>
+</ul>
+</li>
+<li><strong>Creación manual</strong>:
+<ul>
+<li>Mocks creados con <code>mock()</code> estático</li>
+<li>Inyección manual de dependencias</li>
+</ul>
+</li>
+<li><strong>Mismo comportamiento</strong>:
+<ul>
+<li>Mismas verificaciones y assertions</li>
+<li>Misma estructura AAA (Arrange-Act-Assert)</li>
+</ul>
+</li>
+</ul>
+<h3>Ventajas de este enfoque:</h3>
+<ol>
+<li>Mayor control sobre la creación de mocks</li>
+<li>No requiere configuración adicional de Mockito</li>
+<li>Más explícito en la preparación del test</li>
+<li>Funciona en cualquier versión de JUnit (no solo JUnit 5)</li>
+</ol>
+<h3>Desventajas potenciales:</h3>
+<ol>
+<li>Más código boilerplate en cada test</li>
+<li>Mayor repetitividad al crear múltiples mocks</li>
+<li>Menos limpio visualmente</li>
+</ol>
+</div>
+</body>
+</html>

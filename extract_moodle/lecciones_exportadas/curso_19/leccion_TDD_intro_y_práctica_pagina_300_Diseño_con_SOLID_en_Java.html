@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Diseño_con_SOLID_en_Java</title>
+</head>
+<body>
+<h1>Integrando principios SOLID en TDD fase roja para retail con Java</h1>
+<p>En el desarrollo guiado por pruebas (TDD), la fase roja (donde escribimos pruebas que inicialmente fallan) es crucial para guiar el diseño del código hacia principios SOLID. Vamos a analizar cómo podemos integrar cada principio SOLID con ejemplos concretos del sector retail usando JUnit y Mockito.</p>
+<div class="principle">
+<div class="principle-title">1. Single Responsibility Principle (SRP)</div>
+<p><strong>Objetivo</strong>: Cada clase debe tener una única responsabilidad.</p>
+<p><strong>Ejemplo retail</strong>: Procesamiento de pedidos donde se calcula el total, aplica descuentos y gestiona inventario.</p>
+<div class="code-block">@Test public void whenCalculateOrderTotal_thenReturnsCorrectSum() { // Arrange Order order = new Order(); order.addItem(new Item("Camiseta", 25.99, 2)); order.addItem(new Item("Pantalón", 49.99, 1)); OrderCalculator calculator = new OrderCalculator(); // Act double total = calculator.calculateTotal(order); // Assert assertEquals(101.97, total, 0.01); } @Test public void whenApplyDiscount_thenUpdatesTotalAccordingly() { // Arrange Order order = new Order(); order.addItem(new Item("Zapatos", 79.99, 1)); OrderCalculator calculator = new OrderCalculator(); // Act double discountedTotal = calculator.applyDiscount(order, 10); // 10% de descuento // Assert assertEquals(71.99, discountedTotal, 0.01); }</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Separamos el cálculo del total de la aplicación de descuentos, evitando que la clase <code>Order</code> haga demasiado.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">2. Open/Closed Principle (OCP)</div>
+<p><strong>Objetivo</strong>: Las entidades deben estar abiertas a extensión pero cerradas a modificación.</p>
+<p><strong>Ejemplo retail</strong>: Diferentes estrategias de descuento para clientes frecuentes, VIP, temporada, etc.</p>
+<div class="code-block">@Test public void whenRegularCustomerDiscount_thenApplies5Percent() { // Arrange DiscountStrategy regularDiscount = new RegularCustomerDiscount(); double amount = 100.0; // Act double discounted = regularDiscount.apply(amount); // Assert assertEquals(95.0, discounted, 0.01); } @Test public void whenVIPCustomerDiscount_thenApplies20Percent() { // Arrange DiscountStrategy vipDiscount = new VIPCustomerDiscount(); double amount = 100.0; // Act double discounted = vipDiscount.apply(amount); // Assert assertEquals(80.0, discounted, 0.01); }</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Podemos añadir nuevos tipos de descuento sin modificar el código existente.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">3. Liskov Substitution Principle (LSP)</div>
+<p><strong>Objetivo</strong>: Los objetos de una superclase deben poder ser reemplazados por objetos de sus subclases.</p>
+<p><strong>Ejemplo retail</strong>: Diferentes métodos de pago (tarjeta, efectivo, transferencia).</p>
+<div class="code-block">@Test public void whenPayingWithCreditCard_thenProcessesPayment() { // Arrange PaymentMethod cardPayment = new CreditCardPayment("<a href="tel:1234567890123456">1234567890123456</a>"); ShoppingCart cart = new ShoppingCart(150.0); // Act &amp; Assert assertTrue(cardPayment.processPayment(cart.getTotal())); } @Test public void whenPayingWithCash_thenProcessesPayment() { // Arrange PaymentMethod cashPayment = new CashPayment(); ShoppingCart cart = new ShoppingCart(150.0); // Act &amp; Assert assertTrue(cashPayment.processPayment(cart.getTotal())); }</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Cualquier nuevo método de pago puede ser añadido sin romper el código existente.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">4. Interface Segregation Principle (ISP)</div>
+<p><strong>Objetivo</strong>: Muchas interfaces específicas son mejores que una interfaz de propósito general.</p>
+<p><strong>Ejemplo retail</strong>: Separación entre notificaciones por email y SMS para confirmación de pedidos.</p>
+<div class="code-block">@Test public void whenSendingEmailConfirmation_thenUsesEmailService() { // Arrange EmailService emailService = mock(EmailService.class); OrderNotifier emailNotifier = new EmailOrderNotifier(emailService); Order order = new Order("order123", "customer@example.com"); // Act emailNotifier.sendConfirmation(order); // Assert verify(emailService).sendEmail(eq("customer@example.com"), anyString()); } @Test public void whenSendingSMSConfirmation_thenUsesSMSService() { // Arrange SMSService smsService = mock(SMSService.class); OrderNotifier smsNotifier = new SMSOrderNotifier(smsService); Order order = new Order("order123", "<a href="tel:+1234567890">+1234567890</a>"); // Act smsNotifier.sendConfirmation(order); // Assert verify(smsService).sendSMS(eq("<a href="tel:+1234567890">+1234567890</a>"), anyString()); }</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Cada notificador implementa solo la interfaz que necesita.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">5. Dependency Inversion Principle (DIP)</div>
+<p><strong>Objetivo</strong>: Depender de abstracciones, no de implementaciones concretas.</p>
+<p><strong>Ejemplo retail</strong>: Sistema de inventario que puede usar diferentes almacenes (físico, cloud).</p>
+<div class="code-block">@Test public void whenCheckingInventoryInPhysicalWarehouse_thenReturnsStock() { // Arrange WarehouseRepository warehouse = mock(PhysicalWarehouse.class); when(warehouse.checkStock("prod123")).thenReturn(50); InventoryService inventory = new InventoryService(warehouse); // Act int stock = inventory.checkProductAvailability("prod123"); // Assert assertEquals(50, stock); } @Test public void whenCheckingInventoryInCloudWarehouse_thenReturnsStock() { // Arrange WarehouseRepository warehouse = mock(CloudWarehouse.class); when(warehouse.checkStock("prod456")).thenReturn(25); InventoryService inventory = new InventoryService(warehouse); // Act int stock = inventory.checkProductAvailability("prod456"); // Assert assertEquals(25, stock); }</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>El <code>InventoryService</code> no depende de implementaciones concretas de almacén.</p>
+</div>
+</div>
+<h2>Ejemplo integrado: Sistema de checkout</h2>
+<div class="code-block">public class CheckoutServiceTest { @Test public void whenProcessingCheckout_thenCompletesAllSteps() { // Arrange PaymentProcessor paymentProcessor = mock(PaymentProcessor.class); InventoryManager inventoryManager = mock(InventoryManager.class); OrderNotifier notifier = mock(OrderNotifier.class); CheckoutService checkout = new CheckoutService(paymentProcessor, inventoryManager, notifier); Order order = new Order("order789", Arrays.asList("prod1", "prod2")); when(paymentProcessor.process(anyDouble())).thenReturn(true); when(inventoryManager.reserveItems(anyList())).thenReturn(true); // Act boolean result = checkout.processOrder(order); // Assert assertTrue(result); verify(paymentProcessor).process(anyDouble()); verify(inventoryManager).reserveItems(anyList()); verify(notifier).sendConfirmation(order); } }</div>
+<h3>Beneficios SOLID en este ejemplo:</h3>
+<ul>
+<li><strong>SRP</strong>: Cada servicio tiene una responsabilidad clara</li>
+<li><strong>OCP</strong>: Se pueden añadir nuevos pasos sin modificar el checkout</li>
+<li><strong>LSP</strong>: Cualquier implementación de los servicios puede ser usada</li>
+<li><strong>ISP</strong>: Las interfaces están segregadas por responsabilidad</li>
+<li><strong>DIP</strong>: CheckoutService depende de abstracciones</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Al escribir pruebas unitarias en la fase roja de TDD con estos principios en mente:</p>
+<ul>
+<li>Diseñas interfaces claras y enfocadas</li>
+<li>Facilitas la extensibilidad del sistema</li>
+<li>Mejoras la mantenibilidad</li>
+<li>Reduces el acoplamiento</li>
+<li>Haces el código más testeable</li>
+</ul>
+<p>En el contexto retail, esto se traduce en un sistema más flexible para manejar promociones, métodos de pago, sistemas de inventario y notificaciones que son críticos para el negocio.</p>
+</body>
+</html>

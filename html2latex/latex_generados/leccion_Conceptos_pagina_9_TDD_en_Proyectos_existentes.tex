@@ -1,0 +1,116 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{TDD_en_Proyectos_existentes}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Aplicación de TDD en una Aplicación Existente
+
+## Ciclo de TDD
+
+El ciclo de TDD consta de tres fases principales:
+
+  1. **Escribir una prueba fallida (Red)**.
+  2. **Hacer que la prueba pase (Green)**.
+  3. **Refactorizar el código (Refactor)**.
+
+### 1\. Escribir una Prueba Fallida (Red)
+
+En una aplicación existente, esta fase se enfoca en:
+
+  * **Identificar áreas de mejora** : Analiza el código existente para encontrar funcionalidades que no están cubiertas por pruebas o que tienen cobertura insuficiente.
+  * **Definir nuevos casos de prueba** : Escribe pruebas para cubrir escenarios no contemplados o para validar comportamientos específicos que no están siendo probados.
+  * **Reforzar pruebas existentes** : Si las pruebas existentes son frágiles o no cubren casos límite, escribe nuevas pruebas para mejorar la robustez.
+
+**Ejemplo** :
+
+  * Si tienes un método que calcula el descuento de un producto, pero solo está probado para valores positivos, escribe una prueba para valores negativos o nulos.
+
+### 2\. Hacer que la Prueba Pase (Green)
+
+En esta fase, el objetivo es:
+
+  * **Implementar el código necesario** : Modifica el código existente para que pase la nueva prueba. Asegúrate de no romper las pruebas existentes.
+  * **Mantener la funcionalidad actual** : Si la aplicación ya está en producción, asegúrate de que los cambios no introduzcan regresiones.
+  * **Integrar nuevas funcionalidades** : Si estás agregando nuevas características, implementa el código necesario para que cumpla con los requisitos definidos por las pruebas.
+
+**Ejemplo** :
+
+  * Si la nueva prueba falla porque el método no maneja valores negativos, modifica el método para que los maneje correctamente.
+
+### 3\. Refactorizar el Código (Refactor)
+
+En una aplicación existente, esta fase es crucial para:
+
+  * **Mejorar la legibilidad** : Refactoriza el código para que sea más claro y mantenible.
+  * **Eliminar duplicación** : Identifica y elimina código duplicado.
+  * **Aplicar buenas prácticas** : Asegúrate de que el código siga principios como SOLID, DRY (Don't Repeat Yourself) y KISS (Keep It Simple, Stupid).
+  * **Optimizar el rendimiento** : Si es necesario, mejora el rendimiento del código sin alterar su funcionalidad.
+
+**Ejemplo** :
+
+  * Si el método que calcula el descuento tiene lógica redundante, refactorízalo para eliminar la duplicación y mejorar su claridad.
+
+## Cómo Aplicar TDD en una Aplicación Existente
+
+### 1\. Identificar Áreas de Mejora
+
+  * **Revisar el coverage** : Utiliza herramientas como **JaCoCo** (para Java) o **Coverage.py** (para Python) para identificar partes del código que no están cubiertas por pruebas.
+  * **Analizar pruebas existentes** : Revisa las pruebas unitarias actuales para detectar huecos en la cobertura o pruebas frágiles.
+
+### 2\. Escribir Pruebas para Nuevas Funcionalidades
+
+Si estás agregando una nueva funcionalidad, sigue el ciclo de TDD:
+
+  1. Escribe una prueba para la nueva funcionalidad.
+  2. Implementa el código para que la prueba pase.
+  3. Refactoriza el código si es necesario.
+
+### 3\. Mejorar Pruebas Existentes
+
+  * **Agregar pruebas para casos límite** : Escribe pruebas para escenarios que no están siendo cubiertos, como entradas inválidas o condiciones extremas.
+  * **Refactorizar pruebas** : Si las pruebas existentes son difíciles de mantener o entender, refactorízalas para mejorar su claridad.
+
+### 4\. Refactorizar el Código de Producción
+
+Aprovecha las pruebas existentes para refactorizar el código de producción con
+confianza:
+
+  1. Asegúrate de que todas las pruebas pasen antes de refactorizar.
+  2. Realiza cambios pequeños y verifica que las pruebas sigan pasando después de cada cambio.
+
+### 5\. Integrar TDD en el Flujo de Trabajo
+
+  * **Definir criterios de aceptación** : Antes de implementar cualquier cambio, define los criterios de aceptación y escribe pruebas para validarlos.
+  * **Trabajar en iteraciones pequeñas** : Aplica el ciclo de TDD en pequeñas iteraciones para mantener el control sobre los cambios.
+
+## Beneficios de Aplicar TDD en una Aplicación Existente
+
+  1. **Mejora la calidad del código** : Al agregar pruebas y refactorizar, el código se vuelve más robusto y mantenible.
+  2. **Reduce el riesgo de regresiones** : Las pruebas actúan como una red de seguridad para detectar errores introducidos por cambios.
+  3. **Facilita la incorporación de nuevas funcionalidades** : Al tener un conjunto sólido de pruebas, es más seguro y rápido agregar nuevas características.
+  4. **Incrementa el coverage** : A medida que agregas pruebas, aumentas la cobertura del código, lo que mejora la confianza en la aplicación.
+
+  1. 
+
+## Conclusión
+
+Aplicar TDD en una aplicación existente es posible y beneficioso. Aunque el
+diseño ya está definido, el ciclo de TDD te permite mejorar la calidad del
+código, aumentar la cobertura de pruebas y reducir el riesgo de regresiones.
+La clave es identificar áreas de mejora, escribir pruebas significativas y
+refactorizar de manera incremental.
+
+\end{minted}
+\end{document}

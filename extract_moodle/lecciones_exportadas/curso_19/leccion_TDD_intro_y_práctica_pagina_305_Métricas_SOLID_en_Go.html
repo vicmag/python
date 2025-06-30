@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Métricas_SOLID_en_Go</title>
+</head>
+<body>
+<div class="course-section">
+<h2>Métricas SonarQube para Principios SOLID en Go</h2>
+<div class="alert alert-info"><strong>Contexto:</strong> SonarQube analiza código estático en CI/CD y proporciona métricas clave para evaluar el cumplimiento de SOLID en proyectos Go.</div>
+<h3>Métricas por Principio</h3>
+<table class="table table-bordered">
+<thead class="thead-dark">
+<tr>
+<th>Principio SOLID</th>
+<th>Métrica SonarQube</th>
+<th>Umbral de Alerta (Retail)</th>
+<th>Ejemplo en Go (Retail)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Single Responsibility</strong></td>
+<td>
+<ul>
+<li><code>Functions per file &gt; 5</code></li>
+<li><code>Cognitive complexity &gt; 10</code></li>
+</ul>
+</td>
+<td>Archivos con +2 responsabilidades</td>
+<td>
+<pre><code class="language-go">// Violación: Struct Order maneja lógica y notificaciones
+type Order struct {
+    // campos del pedido
+}
+
+func (o *Order) CalculateTotal() { /* ... */ }
+func (o *Order) SendEmail() { /* ... */ } // Debe separarse</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Open/Closed</strong></td>
+<td>
+<ul>
+<li><code>Type switches &gt; 3 casos</code></li>
+<li><code>Duplicated code blocks</code></li>
+</ul>
+</td>
+<td>+3 modificaciones para extensión</td>
+<td>
+<pre><code class="language-go">// Violación: Nuevo descuento requiere modificar código
+func ApplyDiscount(discountType string) float64 {
+    switch discountType { // Cada nuevo caso rompe OCP
+    case "christmas":
+        return 0.2
+    case "black_friday":
+        return 0.3
+    }
+    return 0
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Liskov Substitution</strong></td>
+<td>
+<ul>
+<li><code>Interface method panics</code></li>
+<li><code>Empty interface{} overuse</code></li>
+</ul>
+</td>
+<td>Implementaciones que invalidan contratos</td>
+<td>
+<pre><code class="language-go">// Violación: DigitalProduct no sustituye a Product
+type Product interface {
+    ValidateStock() error
+}
+
+type DigitalProduct struct{}
+
+func (dp DigitalProduct) ValidateStock() error {
+    panic("not implemented") // Incumple LSP
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Interface Segregation</strong></td>
+<td>
+<ul>
+<li><code>Unused interface methods</code></li>
+<li><code>Interfaces with &gt; 5 methods</code></li>
+</ul>
+</td>
+<td>Interfaces con +20% métodos no usados</td>
+<td>
+<pre><code class="language-go">// Violación: Cliente implementa métodos innecesarios
+type UserService interface {
+    CreateClient()
+    GenerateFinancialReport() // No usado por clientes normales
+}
+
+type ClientService struct{}
+
+func (cs ClientService) GenerateFinancialReport() {
+    // Método vacío forzado
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Dependency Inversion</strong></td>
+<td>
+<ul>
+<li><code>Direct package dependencies</code></li>
+<li><code>High coupling between packages</code></li>
+</ul>
+</td>
+<td>Dependencias concretas sin inyección</td>
+<td>
+<pre><code class="language-go">// Violación: Acoplamiento directo a PayPal
+package payment
+
+import "github.com/paypal-sdk"
+
+type PaymentService struct {
+    processor paypal.SDK // Dependencia concreta
+}</code></pre>
+</td>
+</tr>
+</tbody>
+</table>
+<h3>Configuración en CI/CD para Go (Ejemplo Retail)</h3>
+<div class="card bg-light mb-3">
+<div class="card-body">
+<h5 class="card-title">Pipeline SonarQube (GitLab CI)</h5>
+<pre><code class="language-yaml">stages:
+  - sonar
+
+sonar-scanner:
+  image: sonarsource/sonar-scanner-cli
+  variables:
+    SONAR_PROJECT_KEY: "retail-system-go"
+    SONAR_GO_METRICS: &gt;
+      go:S1186,  # Liskov (Empty methods)
+      go:S107,   # SRP (Too many params)
+      go:S4682,  # DIP (Direct instantiations)
+      go:S1479   # OCP (Long switch)
+  script:
+    - sonar-scanner -Dsonar.go.coverage.reportPaths=coverage.out</code></pre>
+<p><strong>Umbrales recomendados para retail en Go:</strong></p>
+<ul>
+<li>Test coverage &gt; 65%</li>
+<li>No duplicated blocks</li>
+<li>Maintainability rating ≥ B</li>
+</ul>
+</div>
+</div>
+<div class="activity">
+<h4>Actividad Práctica</h4>
+<p>Analiza este fragmento de código de un carrito de compras en Go y detecta violaciones SOLID con SonarQube:</p>
+<pre><code class="language-go">package cart
+
+type Cart struct {
+    items []Item
+}
+
+func (c *Cart) AddItem(item Item) { /* ... */ }
+func (c *Cart) CalculateTotal() float64 { /* ... */ }
+func (c *Cart) PrintTicket() error { /* ... */ }
+func (c *Cart) SaveToDB() error { /* ... */ }</code></pre>
+<button class="btn btn-primary">Ver Solución</button>
+<div id="solution" style="display: none;">
+<p><strong>Violaciones:</strong></p>
+<ul>
+<li><strong>SRP</strong>: 4 responsabilidades en un mismo struct (deberían ser servicios separados).</li>
+<li><strong>DIP</strong>: <code>SaveToDB()</code> acoplado directamente a base de datos.</li>
+</ul>
+</div>
+</div>
+</div>
+<script>
+function showSolution() {
+    document.getElementById("solution").style.display = "block";
+}
+</script>
+</body>
+</html>

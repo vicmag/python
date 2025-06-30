@@ -1,0 +1,55 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{SOLID}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Relación entre TDD, Diseño de Software y SOLID
+
+El **Test-Driven Development (TDD)** no solo es una metodología para escribir
+pruebas, sino también una herramienta que influye directamente en el **diseño
+de software**. Además, está estrechamente relacionado con los principios
+**SOLID** , que son fundamentales para crear software mantenible y escalable.
+
+## TDD y Diseño de Software
+
+TDD promueve un diseño de software más limpio y modular debido a su enfoque
+iterativo:
+
+  * **Pruebas Primero** : Al escribir pruebas antes del código, te obliga a pensar en el diseño y en cómo se utilizará el código.
+  * **Refactorización Continua** : La fase de refactorización en TDD permite mejorar el diseño del código sin cambiar su comportamiento.
+  * **Desacoplamiento** : TDD fomenta la creación de componentes pequeños y desacoplados, lo que facilita la reutilización y el mantenimiento.
+
+## TDD y SOLID
+
+Los principios **SOLID** son un conjunto de buenas prácticas que guían el
+diseño de software orientado a objetos. TDD está alineado con estos principios
+de la siguiente manera:
+
+  * **Single Responsibility Principle (SRP)** : TDD fomenta la creación de clases y métodos con una única responsabilidad, ya que las pruebas unitarias se enfocan en comportamientos específicos.
+  * **Open/Closed Principle (OCP)** : Al escribir pruebas primero, se asegura que el código esté abierto para extensión pero cerrado para modificación.
+  * **Liskov Substitution Principle (LSP)** : TDD ayuda a garantizar que las implementaciones cumplan con los contratos definidos por las interfaces o clases base.
+  * **Interface Segregation Principle (ISP)** : TDD fomenta el uso de interfaces pequeñas y específicas, ya que las pruebas unitarias se enfocan en comportamientos concretos.
+  * **Dependency Inversion Principle (DIP)** : TDD promueve la inyección de dependencias y el uso de abstracciones, lo que facilita la creación de pruebas unitarias y el desacoplamiento.
+
+## Conclusión
+
+TDD no solo mejora la calidad del código a través de pruebas, sino que también
+influye positivamente en el diseño del software. Al seguir TDD, es más fácil
+aplicar los principios SOLID, lo que resulta en un código más modular,
+mantenible y escalable. En resumen, TDD y SOLID trabajan juntos para crear
+software de alta calidad.
+
+\end{minted}
+\end{document}

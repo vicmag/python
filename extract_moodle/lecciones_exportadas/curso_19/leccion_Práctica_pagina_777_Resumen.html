@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Resumen</title>
+</head>
+<body>
+<h1>Curso Express: Fundamentos de Go y TDD</h1>
+<div class="concept">
+<h2>1. Manejo de Errores en Go</h2>
+<p>Go no usa excepciones como otros lenguajes. En su lugar:</p>
+<pre><code>resultado, err := funcionQuePuedeFallar()
+if err != nil {
+    // Manejar el error
+}</code></pre>
+<div class="analogy">
+<p>💡 <strong>Comparación con otros lenguajes:</strong></p>
+<table>
+<tbody>
+<tr>
+<th>Java/Python</th>
+<th>Go</th>
+</tr>
+<tr>
+<td>try-catch</td>
+<td>Verificación explícita de errores</td>
+</tr>
+<tr>
+<td>Excepciones</td>
+<td>Valor de retorno <code>error</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="concept">
+<h2>2. Ciclo RGR (Red-Green-Refactor)</h2>
+<p>Base del Test-Driven Development (TDD):</p>
+<table>
+<tbody>
+<tr>
+<th>Fase</th>
+<th>Propósito</th>
+<th>Duración</th>
+</tr>
+<tr>
+<td>🔴 Red</td>
+<td>Escribir test que falla</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>🟢 Green</td>
+<td>Hacer pasar el test mínimamente</td>
+<td>30%</td>
+</tr>
+<tr>
+<td>🛠 Refactor</td>
+<td>Mejorar código manteniendo tests</td>
+<td>50%</td>
+</tr>
+</tbody>
+</table>
+<pre><code>// Ejemplo fase Red
+func TestAlgo(t *testing.T) {
+    resultado := Algo()
+    if resultado != esperado {
+        t.Fail()
+    }
+}</code></pre>
+</div>
+<div class="concept">
+<h2>3. Mocks y Pruebas</h2>
+<p>Simulan dependencias para probar en aislamiento:</p>
+<pre><code>type MockRepo struct {
+    mock.Mock
+}
+
+func (m *MockRepo) Find(id int) (Item, error) {
+    args := m.Called(id)
+    return args.Get(0).(Item), args.Error(1)
+}</code></pre>
+<div class="analogy">
+<p>💡 <strong>Los mocks son como actores de doblaje:</strong></p>
+<ul>
+<li>Simulan voces (respuestas)</li>
+<li>Verifican interacciones</li>
+<li>Permiten probar escenarios controlados</li>
+</ul>
+</div>
+</div>
+<div class="concept">
+<h2>4. Type Assertion Segura</h2>
+<p>Conversión segura de interfaces:</p>
+<pre><code>// Forma segura
+valor, ok := interfaz.(Tipo)
+if ok {
+    // Usar valor como Tipo
+}
+
+// Forma directa (puede panic)
+valor := interfaz.(Tipo)</code></pre>
+<p><strong>Por qué es importante:</strong></p>
+<ul>
+<li>Evita panics inesperados</li>
+<li>Hace explícito el manejo de tipos</li>
+<li>Esencial cuando se trabaja con <code>interface{}</code></li>
+</ul>
+</div>
+<div class="concept">
+<h2>5. Buenas Prácticas en Go</h2>
+<ul>
+<li>✅ Verifica siempre los errores</li>
+<li>✅ Usa interfaces para desacoplar componentes</li>
+<li>✅ <code>defer</code> para limpieza de recursos</li>
+<li>✅ Nombra tests descriptivamente</li>
+<li>✅ Documenta con ejemplos</li>
+</ul>
+<pre><code>// Buen ejemplo de nombre de test
+func TestFindUser_ReturnsErrorWhenUserNotFound(t *testing.T) {
+    // ...
+}</code></pre>
+</div>
+<div class="concept">
+<h2>6. FAQ Rápido</h2>
+<table>
+<tbody>
+<tr>
+<th>Pregunta</th>
+<th>Respuesta</th>
+</tr>
+<tr>
+<td>¿Go tiene excepciones?</td>
+<td>No, usa valores de retorno <code>error</code></td>
+</tr>
+<tr>
+<td>¿Qué es <code>t *testing.T</code>?</td>
+<td>El manejador de tests (similar a JUnit's TestCase)</td>
+</tr>
+<tr>
+<td>¿Para qué sirve <code>defer</code>?</td>
+<td>Ejecutar código al final de una función</td>
+</tr>
+<tr>
+<td>¿Qué son los panics?</td>
+<td>Errores irrecuperables (como excepciones no capturadas)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</body>
+</html>

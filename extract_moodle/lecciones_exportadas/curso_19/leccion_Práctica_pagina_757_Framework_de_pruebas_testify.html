@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Framework_de_pruebas_testify</title>
+</head>
+<body>
+<section class="lesson-content">
+<h2>Lección: Implementación de TDD con Go y Testify</h2>
+<h3>1. Artefactos del Framework Testify</h3>
+<p>En esta implementación se utiliza el paquete <code>testify</code>, el cual ofrece herramientas para facilitar las pruebas unitarias en Go.</p>
+<ul>
+<li><strong>assert:</strong> Permite realizar validaciones como <code>assert.Equal</code> y <code>assert.Error</code>.</li>
+<li><strong>mock:</strong> Permite crear mocks de interfaces para simular comportamientos y verificar interacciones.</li>
+</ul>
+<h3>2. Uso de Stubs y Argument Matchers</h3>
+<p>Los <strong>stubs</strong> se utilizan para definir el comportamiento que debe devolver un método simulado cuando se le llama. En el ejemplo:</p>
+<pre><code>mockRepo.On("FindByName", productName).Return(product, nil)</code></pre>
+<p>Esto establece que al llamar a <code>FindByName</code> con ese nombre, el mock devolverá el producto deseado.</p>
+<p>Se utilizan <strong>argument matchers</strong> como:</p>
+<pre><code>mock.AnythingOfType("*model.Product")</code></pre>
+<p>Esto indica que se espera un argumento de ese tipo, sin importar su contenido exacto.</p>
+<h3>3. Tipos de Expectativas en Mocks</h3>
+<p>Las expectativas definen cómo deben comportarse los métodos simulados y cómo se deben validar las llamadas. <code>testify/mock</code> provee una rica API para ello:</p>
+<ul>
+<li><code>.On(methodName string, arguments...interface{})</code>: Define que se espera una llamada con determinados argumentos.</li>
+<li><code>.Return(values ...interface{})</code>: Especifica los valores que se deben devolver cuando se cumple la expectativa.</li>
+<li><code>.Run(func(args mock.Arguments))</code>: Ejecuta una función cada vez que se llama al método, útil para validar o modificar argumentos.</li>
+<li><code>.Once()</code>: Espera que el método sea llamado una sola vez.</li>
+<li><code>.Twice()</code>: Espera que el método sea llamado exactamente dos veces.</li>
+<li><code>.Times(n int)</code>: Permite definir exactamente cuántas veces debe ser llamado el método.</li>
+<li><code>.Maybe()</code>: La expectativa es opcional; si no se llama al método, no falla la prueba.</li>
+<li><code>.ReturnArguments(indexes ...int)</code>: Retorna directamente los argumentos recibidos, útil para simular ecos o reflejos.</li>
+<li><code>.After(duration time.Duration)</code>: Simula una llamada que se resuelve tras cierto tiempo (útil en pruebas de concurrencia).</li>
+<li><code>.WaitUntil(&amp;waitGroup)</code>: Sincroniza llamadas al mock esperando una condición externa (avanzado, para pruebas con goroutines).</li>
+<li><code>.AssertExpectations(t *testing.T)</code>: Verifica que se hayan cumplido todas las expectativas definidas.</li>
+<li><code>.AssertCalled(t *testing.T, method string, arguments...interface{})</code>: Verifica si un método fue llamado con argumentos específicos.</li>
+<li><code>.AssertNotCalled(t *testing.T, method string)</code>: Verifica que un método no haya sido llamado.</li>
+<li><code>.AssertNumberOfCalls(t *testing.T, method string, expected int)</code>: Verifica que un método se haya llamado un número exacto de veces.</li>
+</ul>
+<p>Estas herramientas permiten controlar y validar el comportamiento de los objetos simulados de manera precisa, facilitando pruebas efectivas y confiables.</p>
+<h3>4. Principios SOLID Aplicados</h3>
+<p>Durante la implementación se respetan varios principios SOLID:</p>
+<ul>
+<li><strong>S - Single Responsibility:</strong> El servicio <code>ProductService</code> tiene una única responsabilidad: gestionar la lógica de negocio del producto.</li>
+<li><strong>O - Open/Closed:</strong> <code>ProductService</code> está abierto a extensión pero cerrado a modificación, ya que depende de una interfaz.</li>
+<li><strong>L - Liskov Substitution:</strong> El uso de <code>MockProductRepository</code> es posible gracias a que respeta la interfaz <code>ProductRepository</code>.</li>
+<li><strong>I - Interface Segregation:</strong> La interfaz <code>ProductRepository</code> es pequeña y específica, con solo los métodos necesarios.</li>
+<li><strong>D - Dependency Inversion:</strong> <code>ProductService</code> depende de la abstracción <code>ProductRepository</code>, no de una implementación concreta.</li>
+</ul>
+<h3>5. Conclusiones</h3>
+<p>Esta implementación demuestra cómo aplicar correctamente el desarrollo guiado por pruebas (TDD) en un entorno real, respetando principios de diseño y buenas prácticas. El uso de <code>testify</code> con mocks y validaciones robustas permite garantizar la calidad del software desde las primeras etapas de desarrollo.</p>
+</section>
+</body>
+</html>

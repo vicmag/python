@@ -1,0 +1,68 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Coverage}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Impacto de TDD en la Métrica de Coverage
+
+El **Test-Driven Development (TDD)** es una metodología de desarrollo de
+software que tiene un impacto directo en la métrica de **coverage** (cobertura
+de código). A continuación, te explicamos qué es el coverage y cómo TDD lo
+mejora.
+
+## ¿Qué es el Coverage?
+
+El **coverage** , o cobertura de código, es una métrica que mide el porcentaje
+de código que ha sido ejecutado y probado por pruebas automatizadas. Por
+ejemplo, si un proyecto tiene un coverage del 80%, significa que el 80% del
+código ha sido probado automáticamente, mientras que el 20% restante no ha
+sido cubierto por pruebas.
+
+### Tipos de Coverage
+
+  * **Cobertura de Líneas** : Mide el porcentaje de líneas de código que han sido ejecutadas por las pruebas.
+  * **Cobertura de Ramas** : Mide el porcentaje de ramas o decisiones lógicas (como condicionales `if`) que han sido probadas.
+  * **Cobertura de Métodos** : Mide el porcentaje de métodos o funciones que han sido ejecutados por las pruebas.
+
+## ¿Cómo TDD Aumenta el Coverage?
+
+TDD impacta positivamente en la métrica de coverage porque:
+
+  1. **Pruebas Primero** : 
+     * En TDD, las pruebas se escriben **antes** de implementar el código.
+     * Esto asegura que cada nueva funcionalidad tenga pruebas asociadas desde el inicio, lo que aumenta el coverage.
+  2. **Cobertura Completa** : 
+     * Como las pruebas se escriben para cada funcionalidad, el coverage tiende a ser más alto.
+     * No se implementa código sin pruebas, lo que evita "huecos" en la cobertura.
+  3. **Refactorización Segura** : 
+     * En la fase de **Refactor** , se mejora el código sin cambiar su comportamiento.
+     * Las pruebas existentes garantizan que el coverage no disminuya durante la refactorización.
+
+## Beneficios de un Alto Coverage
+
+  * **Menos Errores** : Un alto coverage reduce la probabilidad de errores en el código, ya que la mayoría del código ha sido probado.
+  * **Mayor Confianza** : Los equipos pueden confiar en que el código funciona como se espera, lo que facilita la entrega de software de calidad.
+  * **Mantenimiento Más Fácil** : Las pruebas actúan como una red de seguridad al hacer cambios en el código, lo que facilita su mantenimiento y evita regresiones.
+
+## Conclusión
+
+TDD impacta positivamente en la métrica de coverage porque:
+
+  * Las pruebas se escriben antes del código, lo que garantiza una cobertura completa desde el inicio.
+  * El coverage se mantiene alto durante la refactorización, ya que las pruebas existentes actúan como una red de seguridad.
+  * Un alto coverage mejora la calidad del software, reduce los errores y facilita el mantenimiento del código.
+
+\end{minted}
+\end{document}

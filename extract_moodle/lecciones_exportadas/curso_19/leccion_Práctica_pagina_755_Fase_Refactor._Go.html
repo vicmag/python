@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Refactor._Go</title>
+</head>
+<body>
+<h1>Fase de Refactor en TDD</h1>
+<h2>Mejorando el código manteniendo los tests pasando</h2>
+<div class="refactor-phase">
+<h3>1. Estado Actual (Post Fase Verde)</h3>
+<div class="code-block">
+<pre><code>func (s *ProductService) IncreaseStock(productName string, amount int) error {
+    product, _ := s.repo.FindByName(productName)
+    product.Stock += amount
+    return s.repo.Save(product)
+}</code></pre>
+</div>
+<p>Test pasando pero con oportunidades de mejora:</p>
+<ul>
+<li>❌ Error ignorado silenciosamente</li>
+<li>❌ Falta validación de producto nulo</li>
+<li>❌ Código poco expresivo</li>
+</ul>
+</div>
+<div class="refactor-phase">
+<h3>2. Refactor Propuesto</h3>
+<div class="before-after">
+<div class="before">
+<h4>Antes</h4>
+<div class="code-block">
+<pre><code>func (s *ProductService) IncreaseStock(productName string, amount int) error {
+    product, _ := s.repo.FindByName(productName)
+    product.Stock += amount
+    return s.repo.Save(product)
+}</code></pre>
+</div>
+</div>
+<div class="after">
+<h4>Después</h4>
+<div class="code-block">
+<pre><code>func (s *ProductService) IncreaseStock(productName string, amount int) error {
+    product, err := s.repo.FindByName(productName)
+    if err != nil || product == nil {
+        return fmt.Errorf("producto %s no encontrado: %w", productName, err)
+    }
+    
+    product.incrementStock(amount)
+    
+    if err := s.repo.Save(product); err != nil {
+        return fmt.Errorf("error actualizando stock: %w", err)
+    }
+    return nil
+}
+
+// método añadido al modelo
+func (p *Product) incrementStock(amount int) {
+    p.Stock += amount
+}</code></pre>
+</div>
+</div>
+</div>
+<div class="improvement">
+<h4>Mejoras Implementadas</h4>
+<ol>
+<li><strong>Manejo explícito de errores</strong>: Ahora se gestionan y enriquecen los errores</li>
+<li><strong>Validación de nil</strong>: Se verifica que el producto exista</li>
+<li><strong>Extracción de método</strong>: La lógica de incremento se mueve al modelo</li>
+<li><strong>Mensajes de error descriptivos</strong>: Más información para debugging</li>
+</ol>
+</div>
+</div>
+<div class="refactor-phase">
+<h3>3. Verificación de Tests</h3>
+<div class="code-block">
+<pre><code>=== RUN   TestProductService_IncreaseStock
+--- PASS: TestProductService_IncreaseStock (0.00s)
+PASS</code></pre>
+</div>
+<p>Los tests existentes siguen pasando, ahora con mejor código subyacente.</p>
+</div>
+<div class="refactor-phase">
+<h3>4. Nuevos Tests Requeridos</h3>
+<p>El refactor revela la necesidad de nuevos tests:</p>
+<div class="code-block">
+<pre><code>func TestIncreaseStock_ErrorCases(t *testing.T) {
+    t.Run("debería fallar cuando el producto no existe", func(t *testing.T) {
+        mockRepo := new(MockProductRepository)
+        service := NewProductService(mockRepo)
+        
+        mockRepo.On("FindByName", "Inexistente").
+            Return(nil, nil).
+            Once()
+            
+        err := service.IncreaseStock("Inexistente", 5)
+        assert.ErrorContains(t, err, "no encontrado")
+    })
+    
+    t.Run("debería fallar cuando hay error en el repositorio", func(t *testing.T) {
+        mockRepo := new(MockProductRepository)
+        service := NewProductService(mockRepo)
+        
+        mockRepo.On("FindByName", "ErrorDB").
+            Return(nil, errors.New("connection failed")).
+            Once()
+            
+        err := service.IncreaseStock("ErrorDB", 5)
+        assert.ErrorContains(t, err, "connection failed")
+    })
+}</code></pre>
+</div>
+</div>
+<div class="refactor-phase">
+<h3>5. Principios SOLID Aplicados en el Refactor</h3>
+<div class="principle">
+<h4>Single Responsibility Principle (SRP)</h4>
+<p>El método <code>incrementStock</code> ahora está en el modelo <code>Product</code> donde pertenece.</p>
+</div>
+<div class="principle">
+<h4>Open/Closed Principle (OCP)</h4>
+<p>El servicio está abierto para extensión (nuevos métodos) pero cerrado para modificación.</p>
+</div>
+<div class="principle">
+<h4>Don't Repeat Yourself (DRY)</h4>
+<p>La lógica de incremento se centraliza en un solo método reutilizable.</p>
+</div>
+</div>
+<div class="refactor-phase">
+<h3>6. Checklist de Refactor Completo</h3>
+<ul>
+<li>✅ Todos los tests existentes pasan</li>
+<li>✅ Código más limpio y mantenible</li>
+<li>✅ Mejor manejo de errores</li>
+<li>✅ Responsabilidades mejor distribuidas</li>
+<li>✅ Identificados nuevos casos de prueba necesarios</li>
+</ul>
+</div>
+</body>
+</html>

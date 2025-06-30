@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pruebas_unitarias_con_Go</title>
+</head>
+<body>
+<h1>Tutorial de Pruebas Unitarias con Go, Testify y Mock (TDD)</h1>
+<section class="setup">
+<h2>1. Configuración Inicial</h2>
+<h3>Dependencias en go.mod</h3>
+<pre><code class="plaintext">module mi-proyecto
+
+go 1.21
+
+require (
+    github.com/stretchr/testify v1.8.4
+    github.com/golang/mock v1.6.0
+)</code></pre>
+<h3>Instalación de paquetes</h3>
+<pre><code class="bash">go get github.com/stretchr/testify
+go get github.com/golang/mock/gomock
+go install github.com/golang/mock/mockgen@v1.6.0</code></pre>
+</section>
+<section class="test-structure">
+<h2>2. Estructura Básica de una Prueba</h2>
+<div class="naming-conventions">
+<h3>Convenciones de Nombrado</h3>
+<div class="convention">
+<h4>Formato 1: Test_[Comportamiento]_Cuando_[Condición]</h4>
+<pre><code class="go">func Test_DeberiaRetornarProducto_CuandoExisteEnRepositorio(t *testing.T) {
+    // Implementación de prueba
+}</code></pre>
+</div>
+<div class="convention">
+<h4>Formato 2: Test_Cuando_[Condición]_Entonces_[Comportamiento]</h4>
+<pre><code class="go">func Test_CuandoProductoExiste_EntoncesRetornaProducto(t *testing.T) {
+    // Implementación de prueba
+}</code></pre>
+</div>
+<div class="note">
+<p><strong>Nota:</strong> Go recomienda nombres descriptivos en UpperCamelCase. Ambos formatos son válidos.</p>
+</div>
+</div>
+</section>
+<section class="mock-approaches">
+<h2>3. Enfoques para Usar Mocks</h2>
+<div class="approach">
+<h3>Opción 1: Mock Manual</h3>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaRetornarProducto_CuandoExiste(t *testing.T) {
+    // Arrange
+    repoMock := &amp;MockProductRepository{}
+    repoMock.On("BuscarPorID", 1).Return(&amp;Producto{ID: 1, Nombre: "Laptop"}, nil)
+    
+    servicio := NewProductoService(repoMock)
+    
+    // Act
+    producto, err := servicio.ObtenerProducto(1)
+    
+    // Assert
+    assert.NoError(t, err)
+    assert.NotNil(t, producto)
+    repoMock.AssertExpectations(t)
+}
+
+// Formato 2
+func Test_CuandoProductoExiste_EntoncesRetornaProducto(t *testing.T) {
+    // Arrange
+    repoMock := &amp;MockProductRepository{}
+    repoMock.On("BuscarPorID", 1).Return(&amp;Producto{ID: 1, Nombre: "Laptop"}, nil)
+    
+    servicio := NewProductoService(repoMock)
+    
+    // Act
+    producto, err := servicio.ObtenerProducto(1)
+    
+    // Assert
+    assert.NoError(t, err)
+    assert.NotNil(t, producto)
+    repoMock.AssertExpectations(t)
+}</code></pre>
+</div>
+</div>
+<div class="approach">
+<h3>Opción 2: Mock Generado con mockgen</h3>
+<div class="example-dual">
+<pre><code class="bash"># Generar mock para una interfaz
+mockgen -source=internal/domain/repository/product_repository.go -destination=internal/<br>domain/repository/mock_product_repository.go -package=repository<br></code></pre>
+<pre><code class="go">// Formato 1
+func Test_DeberiaActualizarProducto_CuandoDatosSonValidos(t *testing.T) {
+    // Arrange
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    repoMock := dominio.NewMockProductRepository(ctrl)
+    repoMock.EXPECT().
+        Guardar(gomock.Any()).
+        Return(&amp;Producto{ID: 1, Nombre: "Laptop"}, nil)
+    
+    servicio := NewProductoService(repoMock)
+    
+    // Act
+    producto, err := servicio.ActualizarProducto(&amp;Producto{ID: 1, Nombre: "Laptop"})
+    
+    // Assert
+    assert.NoError(t, err)
+    assert.Equal(t, "Laptop", producto.Nombre)
+}
+
+// Formato 2
+func Test_CuandoDatosSonValidos_EntoncesActualizaProducto(t *testing.T) {
+    // Arrange
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    repoMock := dominio.NewMockProductRepository(ctrl)
+    repoMock.EXPECT().
+        Guardar(gomock.Any()).
+        Return(&amp;Producto{ID: 1, Nombre: "Laptop"}, nil)
+    
+    servicio := NewProductoService(repoMock)
+    
+    // Act
+    producto, err := servicio.ActualizarProducto(&amp;Producto{ID: 1, Nombre: "Laptop"})
+    
+    // Assert
+    assert.NoError(t, err)
+    assert.Equal(t, "Laptop", producto.Nombre)
+}</code></pre>
+</div>
+</div>
+</section>
+<section class="aaa-pattern">
+<h2>4. Patrón AAA (Arrange-Act-Assert)</h2>
+<h3>Ejemplo Completo con TDD</h3>
+<pre><code class="go">func Test_DeberiaActualizarStockMinimo_CuandoNivelEsValido(t *testing.T) {
+    // Arrange (TDD: Primero escribimos la prueba)
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    repoMock := dominio.NewMockProductRepository(ctrl)
+    repoMock.EXPECT().
+        BuscarPorNombre("Camiseta").
+        Return(&amp;Producto{Nombre: "Camiseta", Stock: 20}, nil)
+    
+    repoMock.EXPECT().
+        Guardar(&amp;Producto{Nombre: "Camiseta", Stock: 20, StockMinimo: 15}).
+        Return(nil)
+    
+    servicio := NewProductoService(repoMock)
+    
+    // Act (TDD: Luego implementamos el método en el servicio)
+    err := servicio.EstablecerStockMinimo("Camiseta", 15)
+    
+    // Assert (TDD: Verificamos que funciona)
+    assert.NoError(t, err)
+}</code></pre>
+</section>
+<section class="test-scenarios">
+<h2>5. Tipos de Escenarios de Prueba en TDD</h2>
+<div class="scenario-type">
+<h3>1. Happy Path (Camino Feliz)</h3>
+<p>Prueba el flujo principal exitoso con entradas válidas.</p>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaCalcularTotal_CuandoHayItems(t *testing.T) {
+    carrito := Carrito{}
+    carrito.AgregarItem(Item{Nombre: "Camiseta", Precio: 25.99})
+    
+    total := carrito.CalcularTotal()
+    
+    assert.Equal(t, 25.99, total)
+}
+
+// Formato 2
+func Test_CuandoCarritoTieneItems_EntoncesCalculaTotal(t *testing.T) {
+    carrito := Carrito{}
+    carrito.AgregarItem(Item{Nombre: "Camiseta", Precio: 25.99})
+    
+    total := carrito.CalcularTotal()
+    
+    assert.Equal(t, 25.99, total)
+}</code></pre>
+</div>
+</div>
+<div class="scenario-type">
+<h3>2. Pruebas de Error</h3>
+<p>Verifican el manejo correcto de errores.</p>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaRetornarError_CuandoProductoNoExiste(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    repoMock := dominio.NewMockProductRepository(ctrl)
+    repoMock.EXPECT().
+        BuscarPorID(999).
+        Return(nil, errors.New("no encontrado"))
+    
+    servicio := NewProductoService(repoMock)
+    
+    _, err := servicio.ObtenerProducto(999)
+    
+    assert.Error(t, err)
+    assert.Contains(t, err.Error(), "no encontrado")
+}
+
+// Formato 2
+func Test_CuandoProductoNoExiste_EntoncesRetornaError(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    repoMock := dominio.NewMockProductRepository(ctrl)
+    repoMock.EXPECT().
+        BuscarPorID(999).
+        Return(nil, errors.New("no encontrado"))
+    
+    servicio := NewProductoService(repoMock)
+    
+    _, err := servicio.ObtenerProducto(999)
+    
+    assert.Error(t, err)
+    assert.Contains(t, err.Error(), "no encontrado")
+}</code></pre>
+</div>
+</div>
+<div class="scenario-type">
+<h3>3. Flujos Alternos</h3>
+<p>Prueban caminos secundarios válidos.</p>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaAplicarDescuento_CuandoClienteEsVIP(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    clienteMock := dominio.NewMockClienteService(ctrl)
+    clienteMock.EXPECT().
+        EsVIP(1).
+        Return(true)
+    
+    calculadora := NewCalculadora(clienteMock)
+    
+    total := calculadora.CalcularTotal(1, 100)
+    
+    assert.Equal(t, 90.0, total)
+}
+
+// Formato 2
+func Test_CuandoClienteEsVIP_EntoncesAplicaDescuento(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    clienteMock := dominio.NewMockClienteService(ctrl)
+    clienteMock.EXPECT().
+        EsVIP(1).
+        Return(true)
+    
+    calculadora := NewCalculadora(clienteMock)
+    
+    total := calculadora.CalcularTotal(1, 100)
+    
+    assert.Equal(t, 90.0, total)
+}</code></pre>
+</div>
+</div>
+<div class="scenario-type">
+<h3>4. Pruebas de Límites</h3>
+<p>Verifican el comportamiento en los bordes de los rangos.</p>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaAceptarCantidad_CuandoEsLimiteSuperior(t *testing.T) {
+    assert.True(t, validador.ValidarCantidad(999))
+}
+
+// Formato 2
+func Test_CuandoCantidadEsLimiteSuperior_EntoncesEsValida(t *testing.T) {
+    assert.True(t, validador.ValidarCantidad(999))
+}</code></pre>
+</div>
+</div>
+</section>
+<section class="test-types-section">
+<h2>6. Tipos de Pruebas en el Contexto de TDD</h2>
+<div class="test-type">
+<h3>Pruebas Unitarias</h3>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func Test_DeberiaRetornarVerdadero_CuandoNumeroEsPar(t *testing.T) {
+    assert.True(t, calculadora.EsPar(4))
+}
+
+// Formato 2
+func Test_CuandoNumeroEsPar_EntoncesRetornaVerdadero(t *testing.T) {
+    assert.True(t, calculadora.EsPar(4))
+}</code></pre>
+</div>
+</div>
+<div class="test-type">
+<h3>Pruebas de Integración</h3>
+<div class="example-dual">
+<pre><code class="go">// Formato 1
+func TestIntegracion_DeberiaCrearOrden_CuandoStockEsSuficiente(t *testing.T) {
+    // Configurar base de datos de prueba
+    db := configurarDBTest(t)
+    defer db.Close()
+    
+    // Test de integración real
+}
+
+// Formato 2
+func TestIntegracion_CuandoStockEsSuficiente_EntoncesCreaOrden(t *testing.T) {
+    // Configurar base de datos de prueba
+    db := configurarDBTest(t)
+    defer db.Close()
+    
+    // Test de integración real
+}</code></pre>
+</div>
+</div>
+</section>
+<section class="best-practices">
+<h2>7. Buenas Prácticas en TDD con Go</h2>
+<ul>
+<li><strong>Ciclo TDD</strong>:
+<ol>
+<li>Escribir una prueba que falle (Rojo)</li>
+<li>Implementar el mínimo código para pasar la prueba (Verde)</li>
+<li>Refactorizar manteniendo las pruebas pasando (Refactor)</li>
+</ol>
+</li>
+<li><strong>Nombres descriptivos</strong>: Usar Test_[Comportamiento]_Cuando_[Condición] o Test_Cuando_[Condición]_Entonces_[Comportamiento]</li>
+<li><strong>Pruebas pequeñas y enfocadas</strong>: Cada prueba debe verificar una sola cosa</li>
+<li><strong>Mocks para dependencias</strong>: Usar mockgen para generar mocks de interfaces</li>
+<li><strong>Tablas de pruebas</strong>: Para múltiples casos similares, usar table-driven tests</li>
+<li><strong>Cleanup</strong>: Siempre llamar defer ctrl.Finish() y defer para limpieza</li>
+</ul>
+</section>
+<section class="tdd-example">
+<h2>8. Ejemplo Completo de TDD para Retail</h2>
+<h3>Paso 1: Escribir prueba para calcular descuento (Rojo)</h3>
+<pre><code class="go">func Test_DeberiaAplicarDescuento_CuandoTotalEsMayorA100(t *testing.T) {
+    calculator := DiscountCalculator{}
+    cart := Cart{Total: 120}
+    
+    finalPrice := calculator.ApplyDiscount(cart)
+    
+    assert.Equal(t, 108.0, finalPrice) // 120 - 10%
+}</code></pre>
+<h3>Paso 2: Implementar mínimo código para pasar la prueba (Verde)</h3>
+<pre><code class="go">type DiscountCalculator struct{}
+
+func (d DiscountCalculator) ApplyDiscount(cart Cart) float64 {
+    if cart.Total &gt; 100 {
+        return cart.Total * 0.9
+    }
+    return cart.Total
+}</code></pre>
+<h3>Paso 3: Refactorizar (manteniendo pruebas pasando)</h3>
+<pre><code class="go">type DiscountCalculator struct {
+    discountThreshold float64
+    discountRate      float64
+}
+
+func NewDiscountCalculator() DiscountCalculator {
+    return DiscountCalculator{
+        discountThreshold: 100,
+        discountRate:      0.1,
+    }
+}
+
+func (d DiscountCalculator) ApplyDiscount(cart Cart) float64 {
+    if cart.Total &gt; d.discountThreshold {
+        return cart.Total * (1 - d.discountRate)
+    }
+    return cart.Total
+}</code></pre>
+<h3>Paso 4: Añadir más casos de prueba con table-driven tests</h3>
+<pre><code class="go">func TestApplyDiscount(t *testing.T) {
+    tests := []struct {
+        name     string
+        cart     Cart
+        expected float64
+    }{
+        {
+            name:     "No aplica descuento cuando total es 100 o menos",
+            cart:     Cart{Total: 100},
+            expected: 100,
+        },
+        {
+            name:     "Aplica 10% descuento cuando total &gt; 100",
+            cart:     Cart{Total: 120},
+            expected: 108,
+        },
+        {
+            name:     "Aplica 15% descuento para VIP",
+            cart:     Cart{Total: 80, IsVIP: true},
+            expected: 68,
+        },
+    }
+    
+    calculator := NewDiscountCalculator()
+    
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            result := calculator.ApplyDiscount(tt.cart)
+            assert.Equal(t, tt.expected, result)
+        })
+    }
+}</code></pre>
+</section>
+<p>
+<script>
+  // Vuelve a aplicar el resaltado por si hay código dinámico
+  document.addEventListener('DOMContentLoaded', (event) => {
+    document.querySelectorAll('pre code').forEach((block) => {
+      hljs.highlightElement(block);
+    });
+  });
+</script>
+</p>
+</body>
+</html>

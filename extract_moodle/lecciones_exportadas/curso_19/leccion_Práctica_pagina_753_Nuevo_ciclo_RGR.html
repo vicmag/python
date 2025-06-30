@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Nuevo_ciclo_RGR</title>
+</head>
+<body>
+<p></p>
+<h1>Ciclo TDD Estricto: Producto No Encontrado</h1>
+<div class="phase red">
+<h2>Fase Roja: Test que Falla</h2>
+<p><strong>Objetivo:</strong> Crear test para producto no encontrado</p>
+<pre><code class="go">
+func TestIncreaseStock_ProductoNoEncontrado(t *testing.T) {
+    mockRepo := new(MockProductRepository)
+    service := NewProductService(mockRepo)
+    productName := "Inexistente"
+    
+    mockRepo.On("FindByName", productName).Return(nil, nil).Once()
+    
+    err := service.IncreaseStock(productName, 5)
+    
+    assert.Error(t, err)
+    mockRepo.AssertExpectations(t)
+    mockRepo.AssertNotCalled(t, "Save")
+}
+        </code></pre>
+<p><strong>Error esperado:</strong></p>
+<ul>
+<li>La prueba falla porque el servicio no maneja el caso de producto nil</li>
+<li>Panic por type assertion al intentar acceder a product.Stock</li>
+</ul>
+</div>
+<div class="phase green">
+<h2>Fase Verde: Implementación Mínima</h2>
+<p><strong>Objetivo:</strong> Hacer pasar el test con código mínimo</p>
+<pre><code class="go">
+func (s *ProductService) IncreaseStock(name string, increment int) error {
+    product, err := s.productRepository.FindByName(name)
+    if err != nil {
+        return err
+    }
+    if product == nil {
+        return errors.New("producto no encontrado")
+    }
+    
+    product.Stock += increment
+    return s.productRepository.Save(product)
+}
+        </code></pre>
+<p><strong>Mejoras clave:</strong></p>
+<ul>
+<li>Verificación explícita de <code>product == nil</code></li>
+<li>Manejo de error específico para producto no encontrado</li>
+<li>Corrección del mock para manejar valores nil</li>
+</ul>
+</div>
+<div class="phase refactor">
+<h2>Fase Refactor: Mejorando el Código</h2>
+<p><strong>Objetivo:</strong> Mejorar calidad sin cambiar funcionalidad</p>
+<pre><code class="go">
+// 1. Definir error específico
+var ErrProductNotFound = errors.New("producto no encontrado")
+
+// 2. Implementación mejorada
+func (s *ProductService) IncreaseStock(name string, increment int) error {
+    product, err := s.productRepository.FindByName(name)
+    if err != nil {
+        return fmt.Errorf("error buscando producto: %w", err)
+    }
+    if product == nil {
+        return ErrProductNotFound
+    }
+    
+    product.Stock += increment
+    
+    if err := s.productRepository.Save(product); err != nil {
+        return fmt.Errorf("error actualizando stock: %w", err)
+    }
+    
+    return nil
+}
+
+// 3. Mock mejorado
+func (m *MockProductRepository) FindByName(name string) (*model.Product, error) {
+    args := m.Called(name)
+    if args.Get(0) == nil {
+        return nil, args.Error(1)
+    }
+    return args.Get(0).(*model.Product), args.Error(1)
+}
+        </code></pre>
+<p><strong>Mejoras:</strong></p>
+<ul>
+<li>Error específico <code>ErrProductNotFound</code></li>
+<li>Mensajes de error enriquecidos con <code>fmt.Errorf</code></li>
+<li>Manejo seguro de nil en el mock</li>
+<li>Mejor manejo de errores en Save</li>
+</ul>
+</div>
+<div class="phase">
+<h2>Lecciones Aprendidas</h2>
+<div class="best-practices">
+<h3>Buenas Prácticas Implementadas</h3>
+<ul>
+<li>✅ Verificación explícita de valores nil</li>
+<li>✅ Errores específicos y documentados</li>
+<li>✅ Manejo seguro de type assertions</li>
+<li>✅ Verificación completa de expectativas en mocks</li>
+<li>✅ Mensajes de error informativos</li>
+</ul>
+<h3>Errores Comunes Evitados</h3>
+<ul>
+<li>❌ Asumir que el repositorio siempre devuelve un producto válido</li>
+<li>❌ No verificar valores de retorno nil</li>
+<li>❌ Type assertions sin verificación previa</li>
+<li>❌ Ignorar errores secundarios (como el de Save)</li>
+</ul>
+</div>
+</div>
+<div class="phase">
+<h2> </h2>
+</div>
+</body>
+</html>

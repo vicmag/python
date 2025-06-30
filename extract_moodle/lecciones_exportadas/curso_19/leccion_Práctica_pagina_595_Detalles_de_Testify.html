@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Detalles_de_Testify</title>
+</head>
+<body>
+<h1>TDD en Go: Conceptos Avanzados sobre Mocks</h1>
+<div class="deep-dive">
+<h2>1. Análisis de <code>m *MockProductRepository</code></h2>
+<p>En la definición de métodos para mocks:</p>
+<div class="code-block">
+<pre><code>func (m *MockProductRepository) FindByName(name string) (*model.Product, error) {
+    // ...
+}</code></pre>
+</div>
+<h3>Componentes clave:</h3>
+<ul>
+<li><strong><code>m</code></strong>: Nombre de la variable receptora (como <code>this</code> en otros lenguajes)</li>
+<li><strong><code>*MockProductRepository</code></strong>: Indica que el método está asociado a un puntero al mock</li>
+</ul>
+<div class="note">
+<h4>¿Por qué puntero?</h4>
+<ul>
+<li>Permite modificar el estado del mock (registrar llamadas)</li>
+<li>Mayor eficiencia (evita copiar la estructura completa)</li>
+<li>Consistencia con el patrón de repositorios en Go</li>
+</ul>
+</div>
+</div>
+<div class="deep-dive">
+<h2>2. Duck Typing en Interfaces de Go</h2>
+<p>Go usa <strong>tipado estructural</strong> para interfaces:</p>
+<div class="code-block">
+<pre><code>// Interface
+type ProductRepository interface {
+    FindByName(name string) (*Product, error)
+    Save(product *Product) error
+}
+
+// Mock automáticamente implementa la interfaz
+type MockProductRepository struct {
+    mock.Mock
+}
+
+// Al implementar los métodos, el mock satisface la interfaz
+func (m *MockProductRepository) FindByName(name string) (*Product, error) {
+    // ...
+}</code></pre>
+</div>
+<div class="best-practice">
+<h3>Ventajas del Duck Typing:</h3>
+<ul>
+<li>No hay declaración explícita de implementación</li>
+<li>Más flexible para testing y extensiones</li>
+<li>Permite adaptar tipos existentes a nuevas interfaces</li>
+</ul>
+</div>
+</div>
+<div class="deep-dive">
+<h2>3. Uso de Punteros en Interfaces</h2>
+<p>Análisis de <code>*model.Product</code> en la interfaz:</p>
+<div class="code-block">
+<pre><code>type ProductRepository interface {
+    FindByName(name string) (*Product, error) // Retorna puntero
+    Save(product *Product) error              // Recibe puntero
+}</code></pre>
+</div>
+<table class="comparison-table">
+<tbody>
+<tr>
+<th>Caso</th>
+<th>Ventaja</th>
+<th>Ejemplo</th>
+</tr>
+<tr>
+<td>Retornar puntero</td>
+<td>Evita copiar la estructura completa</td>
+<td><code>return &amp;Product{...}, nil</code></td>
+</tr>
+<tr>
+<td>Recibir puntero</td>
+<td>Permite modificar el original</td>
+<td><code>product.Stock += 5</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="deep-dive">
+<h2>4. Análisis de <code>m.Called()</code></h2>
+<p>Corazón del sistema de mocks:</p>
+<div class="code-block">
+<pre><code>func (m *MockProductRepository) FindByName(name string) (*Product, error) {
+    args := m.Called(name) // Paso 1: Registrar llamada
+    return args.Get(0).(*Product), args.Error(1) // Paso 2: Retornar valores configurados
+}</code></pre>
+</div>
+<div class="diagram">
+<h4>Flujo de <code>Called()</code>:</h4>
+<pre>1. Registra que se llamó a FindByName("Laptop")
+2. Busca expectativas configuradas con On()
+3. Verifica argumentos contra matchers (Anything, etc.)
+4. Retorna Arguments con valores de Return()
+            </pre>
+</div>
+</div>
+<div class="deep-dive">
+<h2>5. <code>mockRepo := new(MockProductRepository)</code></h2>
+<p>Creación de instancias de mock:</p>
+<div class="code-block">
+<pre><code>// Forma 1 (recomendada para mocks)
+mockRepo := new(MockProductRepository)
+
+// Forma 2 (equivalente)
+mockRepo := &amp;MockProductRepository{}
+
+// Forma 3 (menos común)
+var mockRepo MockProductRepository // Nota: ¡esto es un valor, no puntero!</code></pre>
+</div>
+<div class="note">
+<h4>Inicialización interna:</h4>
+<p>El paquete <code>testify/mock</code> automáticamente:</p>
+<ul>
+<li>Inicializa mapas para almacenar llamadas</li>
+<li>Prepara mutex para seguridad en concurrencia</li>
+<li>Configura contadores de llamadas</li>
+</ul>
+</div>
+</div>
+<div class="deep-dive">
+<h2>6. Análisis Detallado del Método <code>Run()</code></h2>
+<p>Uso avanzado en configuración de mocks:</p>
+<div class="code-block">
+<pre><code>mockRepo.On("Save", mock.AnythingOfType("*model.Product")).
+    Run(func(args mock.Arguments) {
+        p := args.Get(0).(*model.Product) // Paso 1: Obtener argumento
+        assert.Equal(t, expectedStock, p.Stock) // Paso 2: Validar
+    }).
+    Return(nil).
+    Once()</code></pre>
+</div>
+<h3>Componentes clave:</h3>
+<table class="comparison-table">
+<tbody>
+<tr>
+<th>Parte</th>
+<th>Propósito</th>
+<th>Detalle</th>
+</tr>
+<tr>
+<td><code>mock.AnythingOfType</code></td>
+<td>Matcher de tipo</td>
+<td>Acepta cualquier *model.Product</td>
+</tr>
+<tr>
+<td><code>Run(func)</code></td>
+<td>Callback de verificación</td>
+<td>Se ejecuta durante la llamada al mock</td>
+</tr>
+<tr>
+<td><code>args.Get(0)</code></td>
+<td>Acceso a argumentos</td>
+<td>Indexado desde 0</td>
+</tr>
+<tr>
+<td><code>assert.Equal</code></td>
+<td>Validación en tiempo real</td>
+<td>Falla inmediatamente si no coincide</td>
+</tr>
+</tbody>
+</table>
+<div class="best-practice">
+<h3>Casos de uso para <code>Run()</code>:</h3>
+<ul>
+<li>Validar argumentos complejos</li>
+<li>Modificar estados internos durante el test</li>
+<li>Ejecutar lógica condicional basada en argumentos</li>
+<li>Simular side effects controlados</li>
+</ul>
+</div>
+</div>
+<div class="deep-dive">
+<h2>7. Ejemplo Completo Integrado</h2>
+<div class="code-block">
+<pre><code>func TestProductService_ProcessOrder(t *testing.T) {
+    // ARRANGE
+    mockRepo := new(MockProductRepository)
+    service := NewProductService(mockRepo)
+    
+    // Configurar FindByName
+    mockRepo.On("FindByName", "Laptop").
+        Return(&amp;model.Product{Name: "Laptop", Stock: 10}, nil)
+    
+    // Configurar Save con validación
+    mockRepo.On("Save", mock.AnythingOfType("*model.Product")).
+        Run(func(args mock.Arguments) {
+            p := args.Get(0).(*model.Product)
+            assert.Equal(t, 8, p.Stock, "debería reducir stock en 2 unidades")
+            assert.Equal(t, "Laptop", p.Name)
+        }).
+        Return(nil).
+        Once()
+    
+    // ACT
+    err := service.ProcessOrder("Laptop", 2)
+    
+    // ASSERT
+    assert.NoError(t, err)
+    mockRepo.AssertExpectations(t)
+}</code></pre>
+</div>
+</div>
+<div class="explanation-container">
+<h2 class="section-title">Análisis Detallado del Método <code>Run()</code> en Mocks</h2>
+<h3>Ejemplo Completo</h3>
+<div class="code-block">
+<pre><code>mockRepo.On("Save", mock.AnythingOfType("*model.Product")).
+    Run(func(args mock.Arguments) {
+        p := args.Get(0).(*model.Product)
+        assert.Equal(t, expectedStock, p.Stock)
+    }).
+    Return(nil).
+    Once()</code></pre>
+</div>
+<h3 class="section-title">1. Relación entre <code>On()</code> y <code>Run()</code></h3>
+<p><code>Run()</code> es un método que solo puede usarse después de <code>On()</code> como parte de la cadena de configuración del mock.</p>
+<div class="code-block">
+<pre><code>// Flujo completo de configuración
+mock.On("Método", argumentos)  // Inicio
+   .Run(callback)             // Comportamiento
+   .Return(valores)           // Retorno
+   .Times(n)                  // Veces esperadas</code></pre>
+</div>
+<div class="note">
+<p><strong>Nota:</strong> <code>Run()</code> es opcional en la configuración del mock, pero cuando se usa, debe estar entre <code>On()</code> y <code>Return()</code>.</p>
+</div>
+<h3 class="section-title">2. Parámetros de <code>Run()</code></h3>
+<p>El método <code>Run()</code> siempre recibe una función con la siguiente firma:</p>
+<div class="code-block">
+<pre><code>func(args mock.Arguments) {
+    // args contiene los argumentos reales de la llamada
+}</code></pre>
+</div>
+<table class="comparison-table">
+<tbody>
+<tr>
+<th>Componente</th>
+<th>Tipo</th>
+<th>Descripción</th>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td><code>mock.Arguments</code></td>
+<td>Slice de <code>interface{}</code> con los argumentos reales</td>
+</tr>
+</tbody>
+</table>
+<h3 class="section-title">3. Uso de <code>args.Get(0).(*model.Product)</code></h3>
+<p>Esta línea hace dos operaciones clave:</p>
+<div class="code-block">
+<pre><code>p := args.Get(0).(*model.Product)</code></pre>
+</div>
+<table class="comparison-table">
+<tbody>
+<tr>
+<th>Parte</th>
+<th>Explicación</th>
+</tr>
+<tr>
+<td><code>args.Get(0)</code></td>
+<td>Obtiene el primer argumento (índice 0) como <code>interface{}</code></td>
+</tr>
+<tr>
+<td><code>.(*model.Product)</code></td>
+<td>Type assertion para convertir a <code>*model.Product</code></td>
+</tr>
+<tr>
+<td><code>p</code></td>
+<td>Variable tipada correctamente para usar en validaciones</td>
+</tr>
+</tbody>
+</table>
+<div class="note">
+<p><strong>Precaución:</strong> Si el type assertion falla (porque el tipo real no coincide), causará un panic en la prueba.</p>
+</div>
+<h3 class="section-title">4. La variable <code>t</code> en los asserts</h3>
+<p>En <code>assert.Equal(t, expected, actual)</code>:</p>
+<div class="code-block">
+<pre><code>// t es el *testing.T que recibe la función de test
+func TestSaveProduct(t *testing.T) {
+    // t está disponible aquí
+    assert.Equal(t, 10, product.Stock)
+}</code></pre>
+</div>
+<table class="comparison-table">
+<tbody>
+<tr>
+<th>Aspecto</th>
+<th>Descripción</th>
+</tr>
+<tr>
+<td>Origen</td>
+<td>Parámetro de la función de test</td>
+</tr>
+<tr>
+<td>Propósito</td>
+<td>Permite a los asserts reportar fallos al framework de testing</td>
+</tr>
+<tr>
+<td>Interfaz</td>
+<td>Implementa <code>TestingT</code> que necesitan los asserts</td>
+</tr>
+</tbody>
+</table>
+<h3 class="section-title"> </h3>
+<h3 class="section-title">Diagrama de Flujo</h3>
+<div class="code-block">
+<pre><code>1. Test configura mock con On().Run().Return()
+2. Código bajo prueba llama al método mockeado
+3. Se ejecuta la función dentro de Run()
+   - Obtiene argumentos reales
+   - Realiza validaciones
+4. Mock retorna valores configurados
+5. Test verifica expectativas con AssertExpectations(t)</code></pre>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Explicación</title>
+</head>
+<body>
+<section>
+<h2>🧪 Introducción a TDD con Go y Testify</h2>
+<p>En esta lección revisaremos los fundamentos del Desarrollo Guiado por Pruebas (<strong>TDD</strong>) y su aplicación en el lenguaje <strong>Go</strong> usando la biblioteca de pruebas <strong>Testify</strong>.</p>
+<ul>
+<li>El ciclo de desarrollo TDD: Red - Green - Refactor</li>
+<li>Mocks y assertions con Testify</li>
+<li>Diseño orientado a interfaces para facilitar las pruebas</li>
+<li>Manejo de casos límite y estructuras de testing en Go</li>
+</ul>
+<hr>
+<h3>🔁 Ciclo TDD: Red - Green - Refactor</h3>
+<p>El TDD se basa en un ciclo corto que permite desarrollar software guiado por pruebas:</p>
+<ol>
+<li><strong>Red:</strong> Escribir una prueba que falle.</li>
+<li><strong>Green:</strong> Escribir el código mínimo para que la prueba pase.</li>
+<li><strong>Refactor:</strong> Mejorar el código sin romper las pruebas existentes.</li>
+</ol>
+<hr>
+<h3>🧰 Testify en Go</h3>
+<p><strong>Testify</strong> es una biblioteca popular en Go para facilitar la escritura de pruebas. Ofrece:</p>
+<ul>
+<li><code>assert</code>: para verificar condiciones (igualdad, verdad, errores, etc.)</li>
+<li><code>mock</code>: para crear objetos simulados que nos permiten verificar interacciones</li>
+<li><code>require</code>: similar a assert, pero detiene la ejecución si falla</li>
+</ul>
+<p>Ejemplos comunes:</p>
+<ul>
+<li><code>assert.Equal(t, expected, actual)</code> - Verifica igualdad.</li>
+<li><code>mock.AssertCalled(t, "MethodName", args...)</code> - Verifica que un mock fue llamado.</li>
+<li><code>mock.AssertNotCalled(t, "MethodName")</code> - Verifica que un método NO fue llamado.</li>
+</ul>
+<hr>
+<h3>📦 Estructura de testing en Go</h3>
+<p>Las pruebas unitarias en Go se colocan típicamente en archivos con sufijo <code>_test.go</code>, ubicados en el mismo paquete que el código a probar.</p>
+<pre><code>product.go
+product_test.go</code></pre>
+<hr>
+<h3>🧱 Diseño orientado a interfaces</h3>
+<p>En Go es una práctica común usar <strong>interfaces</strong> para facilitar la inyección de dependencias y el uso de mocks.</p>
+<p>Por ejemplo, para un repositorio de productos:</p>
+<pre><code>
+type ProductRepository interface {
+  GetAllProducts() []Product
+}
+  </code></pre>
+<p>Esto permite crear fácilmente una versión simulada (<code>mock</code>) del repositorio para pruebas.</p>
+<hr>
+<h3>🔔 Caso de negocio: Alerta de stock mínimo</h3>
+<p>Ante el criterio:</p>
+<blockquote>“El sistema debe enviar una alerta cuando el stock de un producto sea menor o igual al nivel mínimo configurado.”</blockquote>
+<p>Se recomienda escribir al menos <strong>dos pruebas</strong>:</p>
+<ul>
+<li>Una en la que sí debe enviarse una alerta (stock ≤ mínimo).</li>
+<li>Otra en la que no debe enviarse ninguna alerta (stock &gt; mínimo).</li>
+</ul>
+<p>Mocks importantes:</p>
+<ul>
+<li><code>ProductRepository</code>: para simular productos con distintos niveles de stock.</li>
+<li><code>AlertService</code>: para verificar que se envía (o no) una alerta.</li>
+</ul>
+<hr>
+<h3>🔍 Verificaciones comunes con Testify</h3>
+<ul>
+<li><code>mock.AssertCalled(t, "SendAlert", args...)</code> - Método llamado</li>
+<li><code>mock.AssertNotCalled(t, "SendAlert")</code> - Método no llamado</li>
+<li><code>mock.AssertNumberOfCalls(t, "SendAlert", 1)</code> - Llamado exactamente una vez</li>
+<li><code>mock.On("GetAllProducts").Return(products)</code> - Configurar retorno de mock</li>
+</ul>
+<hr>
+<h3>⚠️ Casos límite (edge cases)</h3>
+<p>En Go, si una propiedad como <code>Stock</code> puede ser <code>nil</code>, se debe validar explícitamente antes de usarla:</p>
+<pre><code>if product.Stock == nil {
+  // manejar caso nulo
+}</code></pre>
+<hr>
+<h3>🔗 Inyección de dependencias para testing</h3>
+<p>En lugar de acoplarse a implementaciones concretas, se recomienda pasar las dependencias como interfaces:</p>
+<pre><code>
+func NewStockService(repo ProductRepository, alert AlertService) *StockService {
+  return &amp;StockService{repo: repo, alert: alert}
+}
+  </code></pre>
+<p>Esto hace que el sistema sea más flexible y fácil de probar.</p>
+<hr>
+<p><strong>En resumen:</strong> aplicar TDD en Go con Testify permite desarrollar software confiable, probado y mantenible. Es clave dominar el uso de mocks, assertions, y diseño basado en interfaces.</p>
+</section>
+</body>
+</html>

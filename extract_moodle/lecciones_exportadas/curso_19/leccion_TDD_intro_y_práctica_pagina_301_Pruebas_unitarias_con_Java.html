@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pruebas_unitarias_con_Java</title>
+</head>
+<body>
+<div class="tutorial-container">
+<h1>Tutorial de Pruebas Unitarias con JUnit 5 y Mockito</h1>
+<section class="setup">
+<h2>1. Configuración Inicial</h2>
+<h3>Dependencias Maven (pom.xml)</h3>
+<pre><code class="xml">&lt;dependencies&gt;
+    &lt;!-- JUnit 5 --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+        &lt;artifactId&gt;junit-jupiter-api&lt;/artifactId&gt;
+        &lt;version&gt;5.8.2&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+        &lt;artifactId&gt;junit-jupiter-engine&lt;/artifactId&gt;
+        &lt;version&gt;5.8.2&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+    
+    &lt;!-- Mockito --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.mockito&lt;/groupId&gt;
+        &lt;artifactId&gt;mockito-core&lt;/artifactId&gt;
+        &lt;version&gt;4.5.1&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.mockito&lt;/groupId&gt;
+        &lt;artifactId&gt;mockito-junit-jupiter&lt;/artifactId&gt;
+        &lt;version&gt;4.5.1&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+</section>
+<section class="test-structure">
+<h2>2. Estructura Básica de una Prueba</h2>
+<h3>Anotaciones Esenciales</h3>
+<ul>
+<li><code>@Test</code>: Marca un método como prueba unitaria</li>
+<li><code>@BeforeEach</code>: Método que se ejecuta antes de cada prueba</li>
+<li><code>@AfterEach</code>: Método que se ejecuta después de cada prueba</li>
+<li><code>@ExtendWith(MockitoExtension.class)</code>: Habilita Mockito en JUnit 5</li>
+<li><code>@Mock</code>: Crea un mock automáticamente</li>
+<li><code>@InjectMocks</code>: Inyecta mocks en la clase bajo prueba</li>
+</ul>
+<h3>Ubicación y Nomenclatura</h3>
+<ul>
+<li>Las pruebas deben estar en <code>src/test/java</code></li>
+<li>Nombre de clase: <code>[ClaseATestar]Test</code> (ej. <code>CalculadoraTest</code>)</li>
+<li>Nombre de método: <code>[metodo]_[condicion]_[resultado]</code></li>
+</ul>
+</section>
+<section class="mockito-approaches">
+<h2>3. Enfoques para Usar Mockito</h2>
+<div class="approach">
+<h3>Opción 1: Sin <code>@ExtendWith</code> (Mocks Manuales)</h3>
+<pre><code class="java">import static org.mockito.Mockito.*;
+
+class ProductServiceManualTest {
+    
+    @Test
+    void testWithoutExtension() {
+        // 1. Crear mocks manualmente
+        ProductRepository repoMock = mock(ProductRepository.class);
+        ProductService service = new ProductService(repoMock);
+        
+        // 2. Configurar mocks
+        when(repoMock.findByName("Camiseta")).thenReturn(new Product("Camiseta", 10));
+        
+        // 3. Ejecutar prueba
+        Product result = service.getProduct("Camiseta");
+        
+        // 4. Verificar
+        assertNotNull(result);
+        verify(repoMock).findByName("Camiseta");
+    }
+}</code></pre>
+</div>
+<div class="approach">
+<h3>Opción 2: Con <code>@ExtendWith(MockitoExtension.class)</code></h3>
+<pre><code class="java">@ExtendWith(MockitoExtension.class)
+class ProductServiceAnnotationTest {
+    
+    @Mock
+    private ProductRepository repoMock;
+    
+    @InjectMocks
+    private ProductService service;
+    
+    @Test
+    void testWithAnnotations() {
+        when(repoMock.findByName("Camiseta")).thenReturn(new Product("Camiseta", 10));
+        
+        Product result = service.getProduct("Camiseta");
+        
+        assertNotNull(result);
+        verify(repoMock).findByName("Camiseta");
+    }
+}</code></pre>
+</div>
+</section>
+<section class="aaa-pattern">
+<h2>4. Patrón AAA (Arrange-Act-Assert)</h2>
+<h3>Ejemplo Completo</h3>
+<pre><code class="java">@ExtendWith(MockitoExtension.class)
+class ProductServiceTest {
+    
+    @Mock
+    private ProductRepository repoMock;
+    
+    @InjectMocks
+    private ProductService service;
+    
+    @Test
+    void setMinimumStockLevel_ValidLevel_UpdatesProduct() {
+        // Arrange
+        Product testProduct = new Product("Camiseta", 20);
+        when(repoMock.findByName("Camiseta")).thenReturn(testProduct);
+        
+        // Act
+        service.setMinimumStockLevel("Camiseta", 15);
+        
+        // Assert
+        assertEquals(15, testProduct.getMinimumStockLevel());
+        verify(repoMock).save(testProduct);
+    }
+}</code></pre>
+</section>
+<section class="mockito-usage">
+<h2>5. Uso Avanzado de Mockito</h2>
+<h3>5.1 Configuración de Stubs</h3>
+<div class="stub-examples">
+<h4>Configuración básica</h4>
+<pre><code class="java">// Retorno simple
+when(repoMock.findById(1L)).thenReturn(new Product("Camiseta", 10));
+
+// Configuración para múltiples llamadas
+when(repoMock.findByName(anyString()))
+    .thenReturn(new Product("Default", 5))  // Primera llamada
+    .thenThrow(new RuntimeException())     // Segunda llamada
+    .thenReturn(null);                     // Tercera llamada</code></pre>
+<h4>Configuración con doReturn/when</h4>
+<pre><code class="java">doReturn(new Product("Pantalón", 5)).when(repoMock).findByName("Pantalón");</code></pre>
+<h4>Configuración de excepciones</h4>
+<pre><code class="java">// Para métodos que retornan valor
+when(repoMock.save(any())).thenThrow(new RuntimeException());
+
+// Para métodos void
+doThrow(new RuntimeException()).when(repoMock).delete(any());</code></pre>
+<h4>Respuestas dinámicas</h4>
+<pre><code class="java">when(repoMock.save(any(Product.class))).thenAnswer(invocation -&gt; {
+    Product p = invocation.getArgument(0);
+    p.setId(1L); // Simular ID asignado
+    return p;
+});</code></pre>
+</div>
+<h3>5.2 Argument Matchers</h3>
+<div class="matchers-examples">
+<h4>Matchers básicos</h4>
+<pre><code class="java">// any() - cualquier objeto
+when(repoMock.save(any())).thenReturn(true);
+
+// anyX() - tipos específicos
+when(repoMock.findByName(anyString())).thenReturn(new Product("Genérico", 10));
+
+// eq() - igualdad exacta
+when(repoMock.findByPriceBetween(anyDouble(), eq(100.0))).thenReturn(products);
+
+// isA() - verifica tipo
+when(repoMock.save(isA(Product.class))).thenReturn(true);</code></pre>
+<h4>Matchers personalizados</h4>
+<pre><code class="java">// Para configuración
+when(repoMock.findByDescription(argThat(desc -&gt; desc.length() &gt; 10)))
+    .thenReturn(premiumProducts);
+
+// Para verificación
+verify(repoMock).save(argThat(product -&gt; 
+    product.getName().equals("Camiseta") &amp;&amp; 
+    product.getStock() &gt; 0));</code></pre>
+<div class="matchers-rules">
+<h4>Reglas importantes:</h4>
+<ul>
+<li>Usar matchers consistentemente en todos los argumentos</li>
+<li>Preferir <code>any(Tipo.class)</code> sobre <code>any()</code></li>
+<li><code>eq()</code> para valores literales con otros matchers</li>
+</ul>
+</div>
+</div>
+<h3>5.3 Verificación de Interacciones</h3>
+<pre><code class="java">// Verificación básica
+verify(repoMock).findByName("Camiseta");
+
+// Verificación de frecuencia
+verify(repoMock, times(2)).save(any());
+verify(repoMock, atLeastOnce()).findAll();
+verify(repoMock, never()).delete(any());
+
+// Verificación de orden
+InOrder inOrder = inOrder(repoMock);
+inOrder.verify(repoMock).findByName("Camiseta");
+inOrder.verify(repoMock).save(any());</code></pre>
+</section>
+<section class="test-types">
+<h2>6. Tipos de Pruebas</h2>
+<h3>Prueba de Camino Feliz</h3>
+<pre><code class="java">@Test
+void applyDiscount_ValidInput_ReturnsDiscountedPrice() {
+    DiscountService service = new DiscountService();
+    double result = service.applyDiscount(100, 10);
+    assertEquals(90, result);
+}</code></pre>
+<h3>Prueba de Validación</h3>
+<pre><code class="java">@Test
+void applyDiscount_NegativePercentage_ThrowsException() {
+    DiscountService service = new DiscountService();
+    assertThrows(IllegalArgumentException.class, () -&gt; {
+        service.applyDiscount(100, -5);
+    });
+}</code></pre>
+</section>
+<section class="best-practices">
+<h2>7. Buenas Prácticas</h2>
+<ul>
+<li><strong>Nombres descriptivos</strong>: Usar convención <code>metodo_condicion_resultado</code></li>
+<li><strong>Una sola responsabilidad</strong>: Cada prueba verifica un solo comportamiento</li>
+<li><strong>Independencia</strong>: Las pruebas no deben depender entre sí</li>
+<li><strong>Rapidez</strong>: Ejecutar en milisegundos (sin I/O real)</li>
+<li><strong>Mocks para dependencias</strong>: Base de datos, APIs externas, etc.</li>
+<li><strong>Consistencia</strong>: Mantener un estilo uniforme en todo el proyecto</li>
+<li><strong>Verificaciones explícitas</strong>: Usar <code>verify()</code> para confirmar interacciones</li>
+<li><strong>Evitar over-mocking</strong>: No mockear todo, solo dependencias externas</li>
+</ul>
+</section>
+</div>
+</body>
+</html>

@@ -1,0 +1,99 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Nuevo_Requerimiento._Fase_Verde}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+## Implementación TDD para Incrementar Stock
+
+### Criterio de Aceptación
+
+**El sistema debe permitir incrementar el stock de un producto existente**
+
+### Fase Verde: Implementación que pasa las pruebas
+
+#### ProductService (Implementación completa)
+
+Copiar
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.port.ProductRepository;
+    import com.store.domain.model.Product;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+    
+        public ProductService(ProductRepository productRepository){
+            this.productRepository = productRepository;
+        }
+    
+        public void incrementStock(String productName, int increment) {
+            // Validar que el incremento no sea negativo
+            if (increment < 0) {
+                throw new IllegalArgumentException("El incremento no puede ser negativo");
+            }
+            
+            // Buscar el producto
+            Product product = productRepository.findByName(productName);
+            if (product == null) {
+                throw new IllegalArgumentException("Producto no encontrado");
+            }
+            
+            // Incrementar el stock y guardar
+            product.setStock(product.getStock() + increment);
+            productRepository.save(product);
+        }
+    
+        // Métodos existentes...
+        public void saveProduct(Product product) {
+            if (product.getStock() < 0){
+                throw new IllegalArgumentException("El stock no debe ser negativo.");
+            }
+            productRepository.save(product);
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel){
+            validateMinimumStockLevel(minimumStockLevel);
+            product.setMinimumStockLevel(minimumStockLevel);
+            saveProduct(product);
+        }
+    
+        private void validateMinimumStockLevel(int minimumStockLevel){
+            if (minimumStockLevel <= 0){
+                throw new IllegalArgumentException("El nivel mínimo debe ser mayor a cero.");
+            }
+        }
+    }
+
+#### Verificación de la fase verde
+
+  * ✅ Todas las pruebas unitarias pasan correctamente
+  * ✅ Se implementaron las validaciones requeridas
+  * ✅ El flujo de incremento de stock funciona según lo esperado
+  * ✅ Se mantiene la coherencia con el diseño del dominio
+
+### Próximos pasos: Fase Refactor (Amarilla)
+
+Ahora que tenemos las pruebas pasando, podemos proceder a:
+
+  1. Revisar posibles duplicaciones de código
+  2. Mejorar la legibilidad del código
+  3. Optimizar las interacciones con el repositorio
+  4. Verificar posibles mejoras en el diseño
+
+\end{minted}
+\end{document}

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_2_Fase_Roja</title>
+</head>
+<body>
+<h1>Prueba Unitaria para Configuración de Nivel Mínimo</h1>
+<p>A continuación se presenta el código necesario para implementar una prueba unitaria que falla (ciclo Red) para el escenario de prueba 2: Configuración de Nivel Mínimo.</p>
+<h2>Estructura del Proyecto</h2>
+<p>Primero, crea la estructura del proyecto en Go:</p>
+<pre><code>
+store-manager/
+├── go.mod
+├── go.sum
+├── domain/
+│   ├── product.go
+│   ├── repository.go
+│   ├── product_service.go
+├── infrastructure/
+│   ├── repositories/
+│   │   └── product_repository.go
+│   ├── mocks/
+│       └── mock_product_repository.go
+└── tests/
+    └── domain/
+        └── product_service_test.go
+    </code></pre>
+<h2>Pasos para Crear los Módulos y Ejecutar las Pruebas</h2>
+<ol>
+<li>Crea el módulo principal:
+<pre><code>go mod init store-manager</code></pre>
+</li>
+<li>Crea los directorios y archivos necesarios:
+<pre><code>mkdir -p domain infrastructure/repositories infrastructure/mocks tests/domain</code></pre>
+</li>
+<li>Agrega el código de las interfaces y clases vacías en los archivos correspondientes.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<h2>Archivos Involucrados</h2>
+<h3>1. Archivo: <code>domain/product.go</code></h3>
+<pre><code>
+package domain
+
+// Product representa un producto en el inventario
+type Product struct {
+    ID           string
+    Name         string
+    CurrentStock int
+    MinStock     int
+}
+    </code></pre>
+<h3>2. Archivo: <code>domain/repository.go</code></h3>
+<pre><code>
+package domain
+
+// ProductRepository define la interfaz para interactuar con el almacenamiento de productos
+type ProductRepository interface {
+    FindByID(id string) (*Product, error)
+    Save(product *Product) error
+}
+    </code></pre>
+<h3>3. Archivo: <code>domain/product_service.go</code></h3>
+<pre><code>
+package domain
+
+// ProductService contiene la lógica de negocio para gestionar productos
+type ProductService struct {
+    repo ProductRepository
+}
+
+// NewProductService crea una nueva instancia de ProductService
+func NewProductService(repo ProductRepository) *ProductService {
+    return &amp;ProductService{repo: repo}
+}
+
+// SetMinStock establece el nivel mínimo de stock para un producto
+func (s *ProductService) SetMinStock(productID string, minStock int) error {
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return err
+    }
+    product.MinStock = minStock
+    return s.repo.Save(product)
+}
+    </code></pre>
+<h3>4. Archivo: <code>infrastructure/repositories/product_repository.go</code></h3>
+<pre><code>
+package repositories
+
+import (
+    "store-manager/domain"
+)
+
+// ProductRepositoryImpl es la implementación concreta de ProductRepository
+type ProductRepositoryImpl struct {
+    // Aquí irían las dependencias, como una conexión a la base de datos
+}
+
+// FindByID busca un producto por su ID
+func (r *ProductRepositoryImpl) FindByID(id string) (*domain.Product, error) {
+    // Implementación real para buscar un producto en la base de datos
+    return nil, nil
+}
+
+// Save guarda un producto
+func (r *ProductRepositoryImpl) Save(product *domain.Product) error {
+    // Implementación real para guardar un producto en la base de datos
+    return nil
+}
+    </code></pre>
+<h3>5. Archivo: <code>infrastructure/mocks/mock_product_repository.go</code></h3>
+<pre><code>
+package mocks
+
+import (
+    "store-manager/domain"
+)
+
+// MockProductRepository es una implementación mock de ProductRepository para pruebas
+type MockProductRepository struct {
+    products map[string]*domain.Product
+}
+
+// NewMockProductRepository crea una nueva instancia de MockProductRepository
+func NewMockProductRepository() *MockProductRepository {
+    return &amp;MockProductRepository{
+        products: make(map[string]*domain.Product),
+    }
+}
+
+// FindByID simula la búsqueda de un producto por ID
+func (m *MockProductRepository) FindByID(id string) (*domain.Product, error) {
+    if product, exists := m.products[id]; exists {
+        return product, nil
+    }
+    return nil, nil // Simula que no se encontró el producto
+}
+
+// Save simula el guardado de un producto
+func (m *MockProductRepository) Save(product *domain.Product) error {
+    m.products[product.ID] = product
+    return nil
+}
+    </code></pre>
+<h3>6. Archivo: <code>tests/domain/product_service_test.go</code></h3>
+<pre><code>
+package domain_test
+
+import (
+    "testing"
+    "store-manager/domain"
+    "store-manager/infrastructure/mocks"
+)
+
+// TestSetMinStock es la prueba unitaria para SetMinStock
+func TestSetMinStock(t *testing.T) {
+    // Configuración del test
+    repo := &amp;mocks.MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "123"
+    minStock := 15
+
+    // Ejecución del método bajo prueba
+    err := service.SetMinStock(productID, minStock)
+    if err != nil {
+        t.Fatalf("SetMinStock failed: %v", err)
+    }
+
+    // Verificación del resultado
+    product, err := repo.FindByID(productID)
+    if err != nil {
+        t.Fatalf("FindByID failed: %v", err)
+    }
+    if product.MinStock != minStock {
+        t.Errorf("Expected MinStock to be %d, got %d", minStock, product.MinStock)
+    }
+}
+    </code></pre>
+<h2>Explicación del Código</h2>
+<ul>
+<li><strong>Product</strong>: Representa un producto con sus atributos básicos. Está en la capa de dominio.</li>
+<li><strong>ProductRepository</strong>: Interfaz que define las operaciones necesarias para interactuar con el almacenamiento de productos. Está en la capa de dominio.</li>
+<li><strong>ProductService</strong>: Contiene la lógica de negocio para gestionar productos. Está en la capa de dominio.</li>
+<li><strong>ProductRepositoryImpl</strong>: Implementación concreta de <code>ProductRepository</code>. Está en la capa de infraestructura.</li>
+<li><strong>MockProductRepository</strong>: Implementación mock de <code>ProductRepository</code> para usar en pruebas unitarias. Está en la capa de infraestructura.</li>
+<li><strong>TestSetMinStock</strong>: Prueba unitaria que verifica que el método <code>SetMinStock</code> funciona correctamente. Está en la carpeta de pruebas.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta el siguiente comando en la terminal:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>La prueba debería fallar inicialmente (ciclo Red), ya que aún no hemos implementado la lógica completa en <code>ProductService</code>.</p>
+</body>
+</html>

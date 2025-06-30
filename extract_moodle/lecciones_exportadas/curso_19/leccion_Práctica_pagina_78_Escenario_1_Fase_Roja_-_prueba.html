@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_1_Fase_Roja_-_prueba</title>
+</head>
+<body>
+<h1>Fase Roja: Escenario 1 - Alerta de Stock Bajo</h1>
+<p>A continuación se presenta la actualización del archivo de pruebas para el Escenario 1: Alerta de Stock Bajo, en la fase roja del ciclo TDD. En esta fase, la prueba debe fallar porque la implementación aún no está completa.</p>
+<h2>Archivo Actualizado</h2>
+<h3>1. Archivo: <code>tests/domain/product_service_test.go</code></h3>
+<pre><code>
+package domain_test
+
+import (
+    "testing"
+    "store-manager/domain"
+    "github.com/stretchr/testify/mock"
+    "github.com/stretchr/testify/assert"
+)
+
+// MockProductRepository es una implementación mock de ProductRepository usando testify/mock
+type MockProductRepository struct {
+    mock.Mock
+}
+
+// FindByID simula la búsqueda de un producto por ID
+func (m *MockProductRepository) FindByID(id string) (*domain.Product, error) {
+    args := m.Called(id)
+    return args.Get(0).(*domain.Product), args.Error(1)
+}
+
+// Save simula el guardado de un producto
+func (m *MockProductRepository) Save(product *domain.Product) error {
+    args := m.Called(product)
+    return args.Error(0)
+}
+
+// TestSetMinStock es la prueba unitaria para SetMinStock
+func TestSetMinStock(t *testing.T) {
+    // Configuración del test
+    repo := &amp;MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "123"
+    minStock := 15
+    product := &amp;domain.Product{
+        ID:           productID,
+        Name:         "Camiseta Azul",
+        CurrentStock: 10,
+        MinStock:     10,
+    }
+
+    // Configuración del mock
+    repo.On("FindByID", productID).Return(product, nil)
+    repo.On("Save", product).Return(nil)
+
+    // Ejecución del método bajo prueba
+    err := service.SetMinStock(productID, minStock)
+    assert.NoError(t, err, "SetMinStock should not return an error")
+
+    // Verificación del resultado
+    repo.AssertCalled(t, "FindByID", productID)
+    repo.AssertCalled(t, "Save", product)
+    assert.Equal(t, minStock, product.MinStock, "Expected MinStock to be %d, got %d", minStock, product.MinStock)
+}
+
+// TestAlertLowStock es la prueba unitaria para el Escenario 1: Alerta de Stock Bajo
+func TestAlertLowStock(t *testing.T) {
+    // Configuración del test
+    repo := &amp;MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "456"
+    productName := "Camiseta Roja"
+    currentStock := 15
+    minStock := 10
+
+    product := &amp;domain.Product{
+        ID:           productID,
+        Name:         productName,
+        CurrentStock: currentStock,
+        MinStock:     minStock,
+    }
+
+    // Configuración del mock
+    repo.On("FindByID", productID).Return(product, nil)
+
+    // Ejecución del método bajo prueba (aún no implementado)
+    alert := service.CheckLowStock(productID)
+
+    // Verificación del resultado
+    assert.False(t, alert, "Expected alert to be false")
+}
+    </code></pre>
+<h2>Explicación de los Cambios</h2>
+<ul>
+<li><strong>Nueva Prueba <code>TestAlertLowStock</code></strong>: Se añade una nueva prueba unitaria para el Escenario 1: Alerta de Stock Bajo. Esta prueba verifica que el sistema envíe una alerta cuando el stock de un producto esté por debajo del nivel mínimo.</li>
+<li><strong>Fase Roja</strong>: La prueba está diseñada para fallar porque el método <code>CheckLowStock</code> aún no está implementado en <code>ProductService</code>.</li>
+<li><strong>Configuración del Mock</strong>: Se configura el mock para devolver un producto con un stock actual por debajo del nivel mínimo.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>La prueba <code>TestAlertLowStock</code> debería fallar (fase roja), ya que el método <code>CheckLowStock</code> aún no está implementado.</p>
+</body>
+</html>

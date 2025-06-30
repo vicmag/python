@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Diseño_con_SOLID_en_Go</title>
+</head>
+<body>
+<h1>Integrando principios SOLID en TDD fase roja para retail con Go</h1>
+<p>En el desarrollo guiado por pruebas (TDD), la fase roja (donde escribimos pruebas que inicialmente fallan) es crucial para guiar el diseño del código hacia principios SOLID. Vamos a analizar cómo podemos integrar cada principio SOLID con ejemplos concretos del sector retail usando Go y el paquete testing.</p>
+<div class="principle">
+<div class="principle-title">1. Single Responsibility Principle (SRP)</div>
+<p><strong>Objetivo</strong>: Cada estructura/función debe tener una única responsabilidad.</p>
+<p><strong>Ejemplo retail</strong>: Procesamiento de pedidos donde se calcula el total y aplica descuentos.</p>
+<div class="code-block">
+<pre><code class="go">func TestCalculateOrderTotal(t *testing.T) {
+    // Arrange
+    order := Order{
+        Items: []Item{
+            {Name: "Camiseta", Price: 25.99, Quantity: 2},
+            {Name: "Pantalón", Price: 49.99, Quantity: 1},
+        },
+    }
+
+    // Act
+    total := order.CalculateTotal()
+
+    // Assert
+    expected := 101.97
+    if total != expected {
+        t.Errorf("Expected %.2f, got %.2f", expected, total)
+    }
+}
+
+func TestApplyDiscount(t *testing.T) {
+    // Arrange
+    order := Order{
+        Items: []Item{
+            {Name: "Zapatos", Price: 79.99, Quantity: 1},
+        },
+    }
+
+    // Act
+    discountedTotal := order.ApplyDiscount(10) // 10% de descuento
+
+    // Assert
+    expected := 71.99
+    if discountedTotal != expected {
+        t.Errorf("Expected %.2f, got %.2f", expected, discountedTotal)
+    }
+}</code></pre>
+</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Separamos el cálculo del total de la aplicación de descuentos, evitando que la estructura <code>Order</code> haga demasiado.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">2. Open/Closed Principle (OCP)</div>
+<p><strong>Objetivo</strong>: Las entidades deben estar abiertas a extensión pero cerradas a modificación.</p>
+<p><strong>Ejemplo retail</strong>: Diferentes estrategias de descuento usando interfaces.</p>
+<div class="code-block">
+<pre><code class="go">func TestRegularCustomerDiscount(t *testing.T) {
+    // Arrange
+    discount := RegularDiscount{}
+    amount := 100.0
+
+    // Act
+    discounted := discount.Apply(amount)
+
+    // Assert
+    expected := 95.0
+    if discounted != expected {
+        t.Errorf("Expected %.2f, got %.2f", expected, discounted)
+    }
+}
+
+func TestVIPCustomerDiscount(t *testing.T) {
+    // Arrange
+    discount := VIPDiscount{}
+    amount := 100.0
+
+    // Act
+    discounted := discount.Apply(amount)
+
+    // Assert
+    expected := 80.0
+    if discounted != expected {
+        t.Errorf("Expected %.2f, got %.2f", expected, discounted)
+    }
+}</code></pre>
+</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Podemos añadir nuevos tipos de descuento implementando la interfaz <code>DiscountStrategy</code> sin modificar el código existente.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">3. Liskov Substitution Principle (LSP)</div>
+<p><strong>Objetivo</strong>: Los tipos deben poder ser reemplazados por sus subtipos.</p>
+<p><strong>Ejemplo retail</strong>: Diferentes métodos de pago.</p>
+<div class="code-block">
+<pre><code class="go">func TestCreditCardPayment(t *testing.T) {
+    // Arrange
+    payment := CreditCardPayment{Number: "1234567890123456"}
+    amount := 150.0
+
+    // Act &amp; Assert
+    if err := payment.Process(amount); err != nil {
+        t.Errorf("Payment failed: %v", err)
+    }
+}
+
+func TestCashPayment(t *testing.T) {
+    // Arrange
+    payment := CashPayment{}
+    amount := 150.0
+
+    // Act &amp; Assert
+    if err := payment.Process(amount); err != nil {
+        t.Errorf("Payment failed: %v", err)
+    }
+}</code></pre>
+</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Cualquier nuevo método de pago que implemente la interfaz <code>PaymentMethod</code> puede ser usado sin modificar el código cliente.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">4. Interface Segregation Principle (ISP)</div>
+<p><strong>Objetivo</strong>: Muchas interfaces específicas son mejores que una interfaz de propósito general.</p>
+<p><strong>Ejemplo retail</strong>: Notificaciones separadas para email y SMS.</p>
+<div class="code-block">
+<pre><code class="go">func TestEmailNotifier(t *testing.T) {
+    // Arrange
+    mockSender := &amp;MockEmailSender{}
+    notifier := EmailNotifier{Sender: mockSender}
+    order := Order{ID: "order123", CustomerEmail: "customer@example.com"}
+
+    // Act
+    notifier.SendConfirmation(order)
+
+    // Assert
+    if !mockSender.called {
+        t.Error("Expected SendEmail to be called")
+    }
+}
+
+func TestSMSNotifier(t *testing.T) {
+    // Arrange
+    mockSender := &amp;MockSMSSender{}
+    notifier := SMSNotifier{Sender: mockSender}
+    order := Order{ID: "order123", CustomerPhone: "+1234567890"}
+
+    // Act
+    notifier.SendConfirmation(order)
+
+    // Assert
+    if !mockSender.called {
+        t.Error("Expected SendSMS to be called")
+    }
+}</code></pre>
+</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>Cada notificador implementa solo la interfaz que necesita, evitando dependencias innecesarias.</p>
+</div>
+</div>
+<div class="principle">
+<div class="principle-title">5. Dependency Inversion Principle (DIP)</div>
+<p><strong>Objetivo</strong>: Depender de abstracciones, no de implementaciones concretas.</p>
+<p><strong>Ejemplo retail</strong>: Sistema de inventario con diferentes almacenes.</p>
+<div class="code-block">
+<pre><code class="go">func TestPhysicalWarehouse(t *testing.T) {
+    // Arrange
+    mockWarehouse := &amp;MockPhysicalWarehouse{Stock: 50}
+    inventory := InventoryService{warehouse: mockWarehouse}
+
+    // Act
+    stock := inventory.CheckAvailability("prod123")
+
+    // Assert
+    expected := 50
+    if stock != expected {
+        t.Errorf("Expected %d, got %d", expected, stock)
+    }
+}
+
+func TestCloudWarehouse(t *testing.T) {
+    // Arrange
+    mockWarehouse := &amp;MockCloudWarehouse{Stock: 25}
+    inventory := InventoryService{warehouse: mockWarehouse}
+
+    // Act
+    stock := inventory.CheckAvailability("prod456")
+
+    // Assert
+    expected := 25
+    if stock != expected {
+        t.Errorf("Expected %d, got %d", expected, stock)
+    }
+}</code></pre>
+</div>
+<div class="benefit">
+<div class="benefit-title">Beneficio</div>
+<p>El <code>InventoryService</code> no depende de implementaciones concretas de almacén, solo de la interfaz <code>Warehouse</code>.</p>
+</div>
+</div>
+<h2>Ejemplo integrado: Sistema de checkout</h2>
+<div class="code-block">
+<pre><code class="go">func TestCheckoutProcess(t *testing.T) {
+    // Arrange
+    mockPayment := &amp;MockPaymentProcessor{Success: true}
+    mockInventory := &amp;MockInventoryManager{Success: true}
+    mockNotifier := &amp;MockOrderNotifier{}
+    
+    checkout := NewCheckoutService(mockPayment, mockInventory, mockNotifier)
+    
+    order := Order{
+        ID: "order789",
+        Items: []Item{
+            {ID: "prod1", Price: 25.99, Quantity: 2},
+            {ID: "prod2", Price: 49.99, Quantity: 1},
+        },
+    }
+
+    // Act
+    err := checkout.Process(order)
+
+    // Assert
+    if err != nil {
+        t.Errorf("Checkout failed: %v", err)
+    }
+    if !mockPayment.called {
+        t.Error("Expected ProcessPayment to be called")
+    }
+    if !mockInventory.called {
+        t.Error("Expected ReserveItems to be called")
+    }
+    if !mockNotifier.called {
+        t.Error("Expected SendConfirmation to be called")
+    }
+}</code></pre>
+</div>
+<h3>Beneficios SOLID en este ejemplo:</h3>
+<ul>
+<li><strong>SRP</strong>: Cada servicio tiene una responsabilidad clara</li>
+<li><strong>OCP</strong>: Se pueden añadir nuevos pasos sin modificar el checkout</li>
+<li><strong>LSP</strong>: Cualquier implementación de los servicios puede ser usada</li>
+<li><strong>ISP</strong>: Las interfaces están segregadas por responsabilidad</li>
+<li><strong>DIP</strong>: CheckoutService depende de interfaces</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Al escribir pruebas unitarias en la fase roja de TDD con estos principios en mente en Go:</p>
+<ul>
+<li>Diseñas interfaces pequeñas y enfocadas (Go style)</li>
+<li>Facilitas la composición en lugar de la herencia</li>
+<li>Mejoras la mantenibilidad con acoplamiento bajo</li>
+<li>Haces el código más testeable con dependencias inyectadas</li>
+<li>Aprovechas las interfaces implícitas de Go</li>
+</ul>
+<p>En el contexto retail con Go, esto permite construir sistemas flexibles para manejar:</p>
+<ul>
+<li>Múltiples estrategias de pricing y descuentos</li>
+<li>Diferentes gateways de pago</li>
+<li>Varios proveedores de inventario</li>
+<li>Distintos canales de notificación</li>
+</ul>
+</body>
+</html>

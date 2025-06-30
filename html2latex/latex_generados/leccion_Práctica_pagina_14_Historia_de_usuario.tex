@@ -1,0 +1,85 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Historia_de_usuario}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Historia de Usuario: Gestión de Inventario
+
+## Descripción
+
+> **Como** administrador de inventario,
+>
+> **Quiero** recibir alertas automáticas cuando el stock de un producto esté
+> por debajo del nivel mínimo,
+>
+> **Para que** pueda reabastecer el inventario a tiempo y evitar la falta de
+> productos en la tienda.
+
+## Criterios de Aceptación
+
+  1. **Notificación de Stock Bajo** : 
+     * El sistema debe enviar una alerta cuando el stock de un producto sea menor o igual al nivel mínimo configurado.
+     * La alerta debe incluir el nombre del producto, la cantidad actual y el nivel mínimo.
+  2. **Configuración de Niveles Mínimos** : 
+     * El administrador debe poder configurar el nivel mínimo de stock para cada producto.
+     * El nivel mínimo debe ser un valor numérico mayor que cero.
+  3. **Alertas en Tiempo Real** : 
+     * Las alertas deben generarse en tiempo real cuando el stock se actualice (por ejemplo, después de una venta o un reabastecimiento).
+     * Las alertas deben ser visibles en el panel de control del administrador y enviarse por correo electrónico.
+  4. **Historial de Alertas** : 
+     * El sistema debe mantener un historial de todas las alertas generadas, incluyendo la fecha, el producto y el nivel de stock en ese momento.
+  5. **Integración con Proveedores** : 
+     * Si el producto está asociado a un proveedor, el sistema debe sugerir una orden de compra automática cuando se active la alerta de stock bajo.
+
+## Escenarios de Prueba
+
+### Escenario 1: Alerta de Stock Bajo
+
+  * **Dado** que el producto "Camiseta Azul" tiene un nivel mínimo de stock de 10 unidades,
+  * **Cuando** el stock actual de "Camiseta Azul" se reduce a 5 unidades,
+  * **Entonces** el sistema debe enviar una alerta indicando que el stock está por debajo del nivel mínimo.
+
+### Escenario 2: Configuración de Nivel Mínimo
+
+  * **Dado** que el administrador está en la página de configuración de un producto,
+  * **Cuando** el administrador establece el nivel mínimo de stock en 15 unidades,
+  * **Entonces** el sistema debe guardar este valor y usarlo para futuras alertas.
+
+### Escenario 3: Historial de Alertas
+
+  * **Dado** que se han generado alertas de stock bajo para varios productos,
+  * **Cuando** el administrador accede al historial de alertas,
+  * **Entonces** el sistema debe mostrar una lista de todas las alertas con la fecha, el producto y el nivel de stock en ese momento.
+
+### Escenario 4: Sugerencia de Orden de Compra
+
+  * **Dado** que el producto "Zapatos Deportivos" tiene un proveedor asociado y su stock está por debajo del nivel mínimo,
+  * **Cuando** se genera una alerta de stock bajo,
+  * **Entonces** el sistema debe sugerir una orden de compra automática al proveedor.
+
+## Beneficios
+
+  * **Evita la falta de productos** : Al recibir alertas tempranas, el administrador puede reabastecer el inventario antes de que se agoten los productos.
+  * **Mejora la eficiencia** : Las alertas automáticas reducen la necesidad de revisiones manuales del inventario.
+  * **Optimiza la gestión de proveedores** : La integración con proveedores agiliza el proceso de reabastecimiento.
+
+## Notas Adicionales
+
+  * **Prioridad** : Alta. La gestión eficiente del inventario es crítica para el éxito de un negocio de retail.
+  * **Dependencias** : Integración con el sistema de ventas y el módulo de proveedores.
+  * **Riesgos** : Si las alertas no se generan correctamente, podría haber falta de productos en la tienda.
+
+\end{minted}
+\end{document}

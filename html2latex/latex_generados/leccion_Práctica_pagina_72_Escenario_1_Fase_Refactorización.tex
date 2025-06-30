@@ -1,0 +1,199 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_1_Fase_Refactorización}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Prueba Unitaria - Escenario 1 (Fase Refactor TDD)
+
+Hemos refactorizado el código para mejorar su claridad, mantenibilidad y
+adherencia a los principios SOLID. Ahora estamos en la fase **Refactor** de
+**TDD**.
+
+## Estructura de Carpetas
+
+    
+    
+    src/
+    ├── main/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           ├── application/          # Capa de aplicación
+    │   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+    │   │           ├── domain/               # Capa de dominio
+    │   │           │   ├── model/
+    │   │           │   │   └── Product.java  # Entidad de dominio
+    │   │           │   ├── service/
+    │   │           │   │   └── ProductService.java  # Servicio de dominio
+    │   │           │   └── port/
+    │   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+    │   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+    │   │           └── infrastructure/       # Capa de infraestructura
+    │   │               └── persistence/
+    │   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+    │   ├── resources/
+    │   │   └── application.properties        # Configuración de la aplicación
+    ├── test/
+    │   ├── java/
+    │   │   └── com/
+    │   │       └── store/
+    │   │           └── domain/
+    │   │               └── service/
+    │   │                   └── ProductServiceTest.java  # Prueba unitaria
+    │   └── resources/
+    │       └── application-test.properties   # Configuración para pruebas
+        
+
+## Implementación del Servicio de Dominio (Refactorizada)
+
+    
+    
+    // ProductService.java (Servicio de Dominio - Refactorizado)
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import com.store.domain.port.AlertNotifier;
+    
+    public class ProductService {
+        private final ProductRepository productRepository;
+        private final AlertNotifier alertNotifier;
+    
+        public ProductService(ProductRepository productRepository, AlertNotifier alertNotifier) {
+            this.productRepository = productRepository;
+            this.alertNotifier = alertNotifier;
+        }
+    
+        public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+            validateMinimumStockLevel(minimumStockLevel);
+            product.setMinimumStockLevel(minimumStockLevel);
+            productRepository.save(product);
+        }
+    
+        public void checkStockLevel(Product product) {
+            if (isStockBelowMinimumLevel(product)) {
+                alertNotifier.notifyLowStock(product);
+            }
+        }
+    
+        private boolean isStockBelowMinimumLevel(Product product) {
+            return product.getStock() <= product.getMinimumStockLevel();
+        }
+    
+        private void validateMinimumStockLevel(int minimumStockLevel) {
+            if (minimumStockLevel <= 0) {
+                throw new IllegalArgumentException("El nivel mínimo de stock debe ser mayor que cero.");
+            }
+        }
+    }
+        
+
+## Explicación de la Refactorización
+
+  * **Extracción de Métodos** : 
+    * Se extrajo la lógica de verificación del stock en un método privado (`isStockBelowMinimumLevel`) para mejorar la claridad y reutilización.
+  * **Claridad del Código** : 
+    * El método `checkStockLevel` ahora es más legible y se enfoca en su responsabilidad principal.
+  * **Mantenibilidad** : 
+    * La lógica de validación y verificación del stock está encapsulada en métodos privados, lo que facilita su mantenimiento y extensión.
+
+## Pruebas Unitarias (Fase Refactor)
+
+    
+    
+    package com.store.domain.service;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.port.ProductRepository;
+    import com.store.domain.port.AlertNotifier;
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    import static org.mockito.Mockito.*;
+    
+    class ProductServiceTest {
+    
+        @Test
+        void whenSetMinimumStockLevel_thenLevelIsSaved() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            int newMinimumStockLevel = 15;
+    
+            // Act
+            productService.setMinimumStockLevel(product, newMinimumStockLevel);
+    
+            // Assert
+            verify(productRepository).save(product);
+            assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+        }
+    
+        @Test
+        void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            int invalidMinimumStockLevel = 0;
+    
+            // Act & Assert
+            IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+            );
+            assertEquals("El nivel mínimo de stock debe ser mayor que cero.", exception.getMessage());
+            verify(productRepository, never()).save(product);
+        }
+    
+        @Test
+        void whenStockIsBelowMinimumLevel_thenAlertIsTriggered() {
+            // Arrange
+            ProductRepository productRepository = mock(ProductRepository.class);
+            AlertNotifier alertNotifier = mock(AlertNotifier.class);
+            ProductService productService = new ProductService(productRepository, alertNotifier);
+            Product product = new Product("Camiseta Azul", 20);
+            product.setMinimumStockLevel(10); // Nivel mínimo configurado
+    
+            // Act
+            product.setStock(5); // Reducir el stock por debajo del nivel mínimo
+            productService.checkStockLevel(product);
+    
+            // Assert
+            verify(alertNotifier).notifyLowStock(product);
+        }
+    }
+        
+
+## Explicación de las Pruebas
+
+  * **Pruebas Existentes** : 
+    * Las pruebas siguen pasando después de la refactorización, lo que garantiza que el comportamiento no ha cambiado.
+
+## Fase Refactor de TDD
+
+En esta fase, hemos mejorado el código sin cambiar su comportamiento. Las
+pruebas unitarias siguen pasando, lo que garantiza que la refactorización no
+ha introducido errores.
+
+## Próximos Pasos
+
+Ahora que el código está refactorizado, puedes continuar con el desarrollo
+iterativo siguiendo el ciclo TDD (Red, Green, Refactor) para implementar
+nuevas funcionalidades o mejorar las existentes.
+
+\end{minted}
+\end{document}

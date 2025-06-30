@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_Roja._Go</title>
+</head>
+<body>
+<h1>TDD en Go - Fase Roja </h1>
+<section class="setup">
+<h2>1. Configuración Inicial</h2>
+<h3>Estructura del proyecto actualizada</h3>
+<div class="code-block">
+<pre><code>
+store-manager/
+├── internal/
+│   ├── domain/
+│   │   ├── model/
+│   │   │   └── product.go
+│   │   ├── repository/
+│   │   │   └── product_repository.go
+│   │   └── service/
+│   │       └── low_stock_alert.go
+│   │       └── low_stock_alert_test.go
+            </code></pre>
+</div>
+<h3>Dependencias (go.mod)</h3>
+<div class="code-block">
+<pre><code>
+module store-manager
+
+go 1.21
+
+require (
+    github.com/stretchr/testify v1.8.4
+    github.com/golang/mock v1.6.0
+)
+            </code></pre>
+</div>
+</section>
+<section class="test-implementation">
+<h2>2. Prueba Unitaria (Fase Roja)</h2>
+<h3>test/internal/domain/service/low_stock_alert_test.go</h3>
+<div class="code-block">
+<pre><code>
+package service_test
+
+import (
+	"testing"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"store-manager/internal/domain/model"
+	"store-manager/internal/domain/service"
+)
+
+type MockProductRepository struct {
+	mock.Mock
+}
+
+func (m *MockProductRepository) FindByName(name string) (*model.Product, error){
+	args := m.Called(name)
+	return args.Get(0).(*model.Product), args.Error(1)
+}
+
+func (m *MockProductRepository) Save(product *model.Product) error {
+	args := m.Called(product)
+	return args.Error(0)
+}
+
+
+func TestIncrementStock(t *testing.T){
+	// Arrange (configuración)
+	mockRepo := new(MockProductRepository)
+	productSvc := service.NewProductService(mockRepo)
+	productName := "Camiseta"
+	initialStock := 10
+	increment := 5
+
+	product := &amp;model.Product{
+		Name:   productName,
+		Stock:  initialStock,
+	}
+
+	//Configuro las expectativas del mock
+	mockRepo.On("FindByName", productName).
+		Return(product, nil).
+		Once()
+
+	mockRepo.On("Save", mock.AnythingOfType("*model.Product")).
+		Run(func(args mock.Arguments) {
+			p := args.Get(0).(*model.Product)
+			assert.Equal(t, initialStock+increment, p.Stock)
+
+		}).
+		Return(nil).
+		Once()
+
+	 
+	// Act (ejecución)
+	productSvc.IncreaseStock(productName, increment)
+
+	// Assert (validación)
+	mockRepo.AssertExpectations(t)
+
+}
+            </code></pre>
+</div>
+</section>
+<section class="interfaces">
+<h2>3. Interfaces y Estructuras Vacías</h2>
+<h3>internal/domain/repository/product_repository.go</h3>
+<div class="code-block">
+<pre><code>
+package repository
+
+import "store-manager/internal/domain/model"
+
+type ProductRepository interface {
+	FindByName(name string) (*model.Product, error)
+	Save(product *model.Product) error
+}
+            </code></pre>
+</div>
+<h3>internal/domain/model/product.go</h3>
+<div class="code-block">
+<pre><code>
+package model
+
+type Product struct {
+    Name  string
+    Stock int
+}
+            </code></pre>
+</div>
+<h3>internal/domain/service/low_stock_alert.go</h3>
+<div class="code-block">
+<pre><code>
+package service
+
+import (
+	"store-manager/internal/domain/repository"
+)
+
+type ProductService struct {
+	productRepository repository.ProductRepository
+}
+
+func NewProductService(repo repository.ProductRepository) *ProductService{
+	return &amp;ProductService{ productRepository: repo}
+}
+
+func (s *ProductService) IncreaseStock(name string, increment int) error {
+
+	return nil
+}
+
+            </code></pre>
+</div>
+</section>
+<section class="mock-generation">
+<h2>4. Generación de Mocks en Go</h2>
+<div class="option">
+<h3>Opción 1: Testify Mock (Manual)</h3>
+<div class="code-block">
+<pre><code>
+type MockProductRepository struct {
+    mock.Mock
+}
+
+func (m *MockProductRepository) FindByName(name string) (*model.Product, error) {
+    args := m.Called(name)
+    return args.Get(0).(*model.Product), args.Error(1)
+}
+                </code></pre>
+</div>
+<div class="benefit-box">
+<h4>Ventajas:</h4>
+<ul>
+<li>Sin dependencias adicionales</li>
+<li>Fácil de entender</li>
+<li>Flexible para casos complejos</li>
+</ul>
+</div>
+</div>
+<div class="option">
+<h3>Opción 2: Mockgen (Automático)</h3>
+<div class="code-block">
+<pre><code>
+# Generar mock para ProductRepository
+mockgen -source=internal/domain/repository/product_repository.go \
+   -destination=internal/domain/repository/mock_product_repository.go \
+   -package=repository
+                </code></pre>
+</div>
+<div class="benefit-box">
+<h4>Ventajas:</h4>
+<ul>
+<li>Mantenimiento automático</li>
+<li>Consistente con la interfaz</li>
+<li>Menos código boilerplate</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="explanations">
+<h2>5. Explicaciones Clave</h2>
+<h3>Argument Matchers en Testify</h3>
+<div class="code-block">
+<pre><code>
+// Coincidencia exacta
+mock.On("FindByName", "Camiseta").Return(...)
+
+// Cualquier valor
+mock.On("Save", mock.Anything).Return(...)
+
+// Tipo específico
+mock.On("Save", mock.AnythingOfType("*model.Product")).Return(...)
+
+// Condición personalizada
+mock.On("Save", mock.MatchedBy(func(p *model.Product) bool {
+    return p.Stock &gt; 0
+})).Return(...)
+            </code></pre>
+</div>
+</section>
+<section class="t-run-explanation">
+<h2>6. ¿Por qué usar t.Run?</h2>
+<div class="comparison-table">
+<table>
+<tbody>
+<tr>
+<th>Sin t.Run</th>
+<th>Con t.Run</th>
+</tr>
+<tr>
+<td>
+<pre><code>
+func TestSomething(t *testing.T) {
+    // Todo en un solo bloque
+    // Difícil distinguir casos
+}
+                        </code></pre>
+<p><strong>Problemas:</strong></p>
+<ul>
+<li>Resultados agrupados</li>
+<li>Difícil identificar fallos</li>
+<li>Menos organización</li>
+</ul>
+</td>
+<td>
+<pre><code>
+func TestSomething(t *testing.T) {
+    t.Run("Caso exitoso", func(t *testing.T) {...})
+    t.Run("Caso con error", func(t *testing.T) {...})
+}
+                        </code></pre>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>Resultados independientes</li>
+<li>Nombre descriptivo para cada caso</li>
+<li>Mejor reporte de cobertura</li>
+</ul>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</body>
+</html>

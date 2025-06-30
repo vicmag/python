@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Métricas_SOLID_en_Java</title>
+</head>
+<body>
+<div class="course-section">
+<h2>Métricas SonarQube para Principios SOLID</h2>
+<div class="alert alert-info"><strong>Contexto:</strong> SonarQube analiza código estático en CI/CD y proporciona métricas clave para evaluar el cumplimiento de SOLID.</div>
+<h3>Métricas por Principio</h3>
+<table class="table table-bordered">
+<thead class="thead-dark">
+<tr>
+<th>Principio SOLID</th>
+<th>Métrica SonarQube</th>
+<th>Umbral de Alerta (Retail)</th>
+<th>Ejemplo en Java (Retail)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Single Responsibility</strong></td>
+<td>
+<ul>
+<li><code>Methods per class &gt; 10</code></li>
+<li><code>Cognitive complexity &gt; 15</code></li>
+</ul>
+</td>
+<td>Clases con +2 responsabilidades</td>
+<td>
+<pre><code class="language-java">// Violación: Clase "Orden" con envío de emails
+public class Orden {
+    public void calcularTotal() { /* ... */ }
+    public void enviarEmail() { /* ... */ } // Debe separarse
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Open/Closed</strong></td>
+<td>
+<ul>
+<li><code>Switch statements &gt; 3 casos</code></li>
+<li><code>Duplicated code blocks</code></li>
+</ul>
+</td>
+<td>+3 modificaciones para extensión</td>
+<td>
+<pre><code class="language-java">// Violación: Nuevo descuento requiere modificar código
+public double aplicarDescuento(String tipo) {
+    switch(tipo) { // Cada nuevo caso rompe OCP
+        case "NAVIDAD": return /* ... */;
+        case "BLACK_FRIDAY": return /* ... */;
+    }
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Liskov Substitution</strong></td>
+<td>
+<ul>
+<li><code>@Override methods throwing exceptions</code></li>
+<li><code>Inheritance depth &gt; 2</code></li>
+</ul>
+</td>
+<td>Subclases que invalidan contratos</td>
+<td>
+<pre><code class="language-java">// Violación: ProductoDigital no sustituye a Producto
+public class ProductoDigital extends Producto {
+    @Override
+    public void validarStock() {
+        throw new UnsupportedOperationException(); // Incumple LSP
+    }
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Interface Segregation</strong></td>
+<td>
+<ul>
+<li><code>Unused interface methods</code></li>
+<li><code>Interfaces with &gt; 5 methods</code></li>
+</ul>
+</td>
+<td>Interfaces con +20% métodos no usados</td>
+<td>
+<pre><code class="language-java">// Violación: Cliente implementa métodos innecesarios
+public class Cliente implements UsuarioService {
+    @Override
+    public void generarReporteFinanciero() { 
+        /* Método no usado */ 
+    }
+}</code></pre>
+</td>
+</tr>
+<tr>
+<td><strong>Dependency Inversion</strong></td>
+<td>
+<ul>
+<li><code>Direct instantiations (new)</code></li>
+<li><code>Coupling between objects &gt; 5</code></li>
+</ul>
+</td>
+<td>Dependencias concretas sin inyección</td>
+<td>
+<pre><code class="language-java">// Violación: Acoplamiento a PayPal
+public class PagoService {
+    private ProcesadorPaypal paypal = new ProcesadorPaypal(); // Debe ser interfaz
+}</code></pre>
+</td>
+</tr>
+</tbody>
+</table>
+<h3>Configuración en CI/CD (Ejemplo Retail)</h3>
+<div class="card bg-light mb-3">
+<div class="card-body">
+<h5 class="card-title">Pipeline SonarQube (GitLab CI)</h5>
+<pre><code class="language-yaml">sonar-scanner:
+  image: sonarsource/sonar-scanner-cli
+  variables:
+    SONAR_PROJECT_KEY: "retail-system"
+    SONAR_METRICS: &gt;
+      squid:S2975,  # Liskov
+      squid:S1226,  # SRP
+      squid:S1938,  # DIP
+      squid:S131    # OCP
+  script:
+    - sonar-scanner -Dsonar.java.binaries=target/classes</code></pre>
+<p><strong>Umbrales recomendados para retail:</strong></p>
+<ul>
+<li>Coverage &gt; 70% (para código legacy)</li>
+<li>Maintainability rating ≥ B</li>
+<li>Critical issues = 0</li>
+</ul>
+</div>
+</div>
+<div class="activity">
+<h4>Actividad Práctica</h4>
+<p>Analiza este fragmento de código de un carrito de compras y detecta violaciones SOLID con SonarQube:</p>
+<pre><code class="language-java">public class Carrito {
+    public void agregarProducto(Producto p) { /* ... */ }
+    public void calcularTotal() { /* ... */ }
+    public void imprimirTicket() { /* ... */ }
+    public void guardarEnBD() { /* ... */ }
+}</code></pre>
+<button class="btn btn-primary">Ver Solución</button>
+<div id="solution" style="display: none;">
+<p><strong>Violaciones:</strong></p>
+<ul>
+<li><strong>SRP</strong>: 4 responsabilidades (métodos no cohesionados).</li>
+<li><strong>DIP</strong>: <code>guardarEnBD()</code> acoplado a base de datos.</li>
+</ul>
+</div>
+</div>
+</div>
+<p>
+<script>
+function showSolution() {
+    document.getElementById("solution").style.display = "block";
+}
+</script>
+</p>
+</body>
+</html>

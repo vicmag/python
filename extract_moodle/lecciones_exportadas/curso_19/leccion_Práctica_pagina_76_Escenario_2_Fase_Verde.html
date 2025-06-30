@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_2_Fase_Verde</title>
+</head>
+<body>
+<h1>Fase Verde: Implementación para que las Pruebas Pasen</h1>
+<p>A continuación se presentan los cambios necesarios para la fase verde del ciclo Red-Green-Refactor. En esta fase, se implementa la lógica necesaria para que las pruebas pasen correctamente.</p>
+<h2>Archivos Actualizados</h2>
+<h3>1. Archivo: <code>domain/product_service.go</code></h3>
+<pre><code>
+package domain
+
+// ProductService contiene la lógica de negocio para gestionar productos
+type ProductService struct {
+    repo ProductRepository
+}
+
+// NewProductService crea una nueva instancia de ProductService
+func NewProductService(repo ProductRepository) *ProductService {
+    return &amp;ProductService{repo: repo}
+}
+
+// SetMinStock establece el nivel mínimo de stock para un producto
+func (s *ProductService) SetMinStock(productID string, minStock int) error {
+    // Busca el producto por su ID
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    // Actualiza el nivel mínimo de stock
+    product.MinStock = minStock
+
+    // Guarda el producto actualizado
+    return s.repo.Save(product)
+}
+    </code></pre>
+<h3>2. Archivo: <code>tests/domain/product_service_test.go</code></h3>
+<pre><code>
+package domain_test
+
+import (
+    "testing"
+    "store-manager/domain"
+    "github.com/stretchr/testify/mock"
+    "github.com/stretchr/testify/assert"
+)
+
+// MockProductRepository es una implementación mock de ProductRepository usando testify/mock
+type MockProductRepository struct {
+    mock.Mock
+}
+
+// FindByID simula la búsqueda de un producto por ID
+func (m *MockProductRepository) FindByID(id string) (*domain.Product, error) {
+    args := m.Called(id)
+    return args.Get(0).(*domain.Product), args.Error(1)
+}
+
+// Save simula el guardado de un producto
+func (m *MockProductRepository) Save(product *domain.Product) error {
+    args := m.Called(product)
+    return args.Error(0)
+}
+
+// TestSetMinStock es la prueba unitaria para SetMinStock
+func TestSetMinStock(t *testing.T) {
+    // Configuración del test
+    ctrl := mock.NewController(t)
+    defer ctrl.Finish()
+
+    repo := &amp;MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "123"
+    minStock := 15
+    product := &amp;domain.Product{
+        ID:           productID,
+        Name:         "Camiseta Azul",
+        CurrentStock: 10,
+        MinStock:     10,
+    }
+
+    // Configuración del mock
+    repo.On("FindByID", productID).Return(product, nil)
+    repo.On("Save", product).Return(nil)
+
+    // Ejecución del método bajo prueba
+    err := service.SetMinStock(productID, minStock)
+    assert.NoError(t, err, "SetMinStock should not return an error")
+
+    // Verificación del resultado
+    repo.AssertCalled(t, "FindByID", productID)
+    repo.AssertCalled(t, "Save", product)
+    assert.Equal(t, minStock, product.MinStock, "Expected MinStock to be %d, got %d", minStock, product.MinStock)
+}
+    </code></pre>
+<h2>Explicación de los Cambios</h2>
+<ul>
+<li><strong>ProductService</strong>: Se implementa la lógica de negocio en el método <code>SetMinStock</code> para buscar el producto, actualizar su nivel mínimo de stock y guardar los cambios.</li>
+<li><strong>Prueba Unitaria</strong>: La prueba unitaria verifica que el método <code>SetMinStock</code> funciona correctamente. Se utiliza <code>assert.NoError</code> para verificar que no se devuelven errores y <code>assert.Equal</code> para verificar que el nivel mínimo de stock se actualiza correctamente.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>La prueba debería pasar (fase verde), ya que hemos implementado la lógica completa en <code>ProductService</code>.</p>
+</body>
+</html>

@@ -1,0 +1,4062 @@
+id|lesson_name|page_title|html_content
+16|Práctica|Quick sheet|"<h1>Guía de TDD en Java con JUnit, Mockito y Arquitectura Hexagonal</h1>
+<h2>Historia de Usuario</h2>
+<blockquote>
+<p><strong>Como</strong> administrador de tienda,</p>
+<p><strong>Quiero</strong> recibir alertas de inventario bajo de los productos</p>
+<p><strong>Para que</strong> pueda reabastecer el almacén antes de que acabe el producto.</p>
+</blockquote>
+<h2>Arquitectura Hexagonal</h2>
+<p>La arquitectura hexagonal divide la aplicación en tres capas principales:</p>
+<ul>
+<li><strong>Capa de Dominio</strong>: Contiene la lógica de negocio y las entidades.</li>
+<li><strong>Capa de Aplicación</strong>: Orquesta los casos de uso y conecta el dominio con la infraestructura.</li>
+<li><strong>Capa de Infraestructura</strong>: Implementa detalles técnicos como bases de datos, APIs, etc.</li>
+</ul>
+<h2>Implementación Paso a Paso con TDD</h2>
+<h3>Paso 1: Configuración del Proyecto</h3>
+<p>Crea una estructura de carpetas para el proyecto:</p>
+<pre>store-manager/
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   ├── com/
+│   │   │   │   └── storemanager/
+│   │   │   │       ├── domain/
+│   │   │   │       │   ├── model/
+│   │   │   │       │   ├── service/
+│   │   │   │       │   └── repository/
+│   │   │   │       ├── application/
+│   │   │   │       └── infrastructure/
+│   │   │   │           ├── repository/
+│   │   │   │           └── web/
+│   │   └── resources/
+│   └── test/
+│       ├── java/
+│       │   ├── com/
+│       │   │   └── storemanager/
+│       │   │       ├── domain/
+│       │   │       └── application/
+│       └── resources/
+├── pom.xml
+└── README.md
+</pre>
+<p>Configura el archivo <code>pom.xml</code> para incluir las dependencias de JUnit y Mockito:</p>
+<pre><code>&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+        &lt;artifactId&gt;junit-jupiter-api&lt;/artifactId&gt;
+        &lt;version&gt;5.9.3&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.mockito&lt;/groupId&gt;
+        &lt;artifactId&gt;mockito-core&lt;/artifactId&gt;
+        &lt;version&gt;5.3.1&lt;/version&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;
+</code></pre>
+<h3>Paso 2: Fase Roja (Escribir una Prueba que Falle)</h3>
+<p>Crea una prueba unitaria para verificar la lógica de alertas de bajo stock.</p>
+<pre><code>package com.storemanager.domain.service;
+
+import com.storemanager.domain.model.Product;
+import com.storemanager.domain.repository.ProductRepository;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+class LowStockAlertServiceTest {
+
+    @Test
+    void testCheckLowStock_WhenStockIsLow_ReturnsTrue() {
+        // Arrange
+        Product product = new Product(""1"", ""Product A"", 5, 10); // Stock bajo
+        ProductRepository mockRepository = Mockito.mock(ProductRepository.class);
+        when(mockRepository.findById(""1"")).thenReturn(product);
+
+        LowStockAlertService service = new LowStockAlertService(mockRepository);
+
+        // Act
+        boolean isLowStock = service.checkLowStock(""1"");
+
+        // Assert
+        assertTrue(isLowStock);
+    }
+}
+</code></pre>
+<h3>Paso 3: Fase Verde (Implementar la Lógica)</h3>
+<p>Implementa la lógica en la capa de dominio para que la prueba pase.</p>
+<pre><code>package com.storemanager.domain.model;
+
+public class Product {
+    private String id;
+    private String name;
+    private int currentStock;
+    private int lowStockThreshold;
+
+    public Product(String id, String name, int currentStock, int lowStockThreshold) {
+        this.id = id;
+        this.name = name;
+        this.currentStock = currentStock;
+        this.lowStockThreshold = lowStockThreshold;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public int getCurrentStock() {
+        return currentStock;
+    }
+
+    public int getLowStockThreshold() {
+        return lowStockThreshold;
+    }
+}
+</code></pre>
+<pre><code>package com.storemanager.domain.repository;
+
+import com.storemanager.domain.model.Product;
+
+public interface ProductRepository {
+    Product findById(String id);
+}
+</code></pre>
+<pre><code>package com.storemanager.domain.service;
+
+import com.storemanager.domain.model.Product;
+import com.storemanager.domain.repository.ProductRepository;
+
+public class LowStockAlertService {
+    private final ProductRepository productRepository;
+
+    public LowStockAlertService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public boolean checkLowStock(String productId) {
+        Product product = productRepository.findById(productId);
+        return product.getCurrentStock() &lt;= product.getLowStockThreshold();
+    }
+}
+</code></pre>
+<h3>Paso 4: Refactorización</h3>
+<p>Mejora el código para que sea más legible y mantenible.</p>
+<pre><code>public boolean checkLowStock(String productId) {
+    Product product = productRepository.findById(productId);
+    return isLowStock(product);
+}
+
+private boolean isLowStock(Product product) {
+    return product.getCurrentStock() &lt;= product.getLowStockThreshold();
+}
+</code></pre>
+<h3>Paso 5: Pruebas Adicionales</h3>
+<p>Agrega más pruebas para cubrir otros escenarios.</p>
+<pre><code>@Test
+void testCheckLowStock_WhenStockIsNotLow_ReturnsFalse() {
+    // Arrange
+    Product product = new Product(""1"", ""Product A"", 15, 10); // Stock no bajo
+    ProductRepository mockRepository = Mockito.mock(ProductRepository.class);
+    when(mockRepository.findById(""1"")).thenReturn(product);
+
+    LowStockAlertService service = new LowStockAlertService(mockRepository);
+
+    // Act
+    boolean isLowStock = service.checkLowStock(""1"");
+
+    // Assert
+    assertFalse(isLowStock);
+}
+
+@Test
+void testCheckLowStock_WhenProductDoesNotExist_ReturnsFalse() {
+    // Arrange
+    ProductRepository mockRepository = Mockito.mock(ProductRepository.class);
+    when(mockRepository.findById(""1"")).thenReturn(null);
+
+    LowStockAlertService service = new LowStockAlertService(mockRepository);
+
+    // Act
+    boolean isLowStock = service.checkLowStock(""1"");
+
+    // Assert
+    assertFalse(isLowStock);
+}
+</code></pre>
+<h2>Principios SOLID</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: Cada clase tiene una única responsabilidad. Por ejemplo, <code>LowStockAlertService</code> solo se encarga de verificar el stock bajo.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El código está abierto para extensión pero cerrado para modificación. Por ejemplo, se pueden agregar nuevos tipos de alertas sin modificar el código existente.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Las subclases pueden reemplazar a sus clases base sin alterar el comportamiento. Por ejemplo, cualquier implementación de <code>ProductRepository</code> puede usarse en <code>LowStockAlertService</code>.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: Las interfaces son específicas y no obligan a implementar métodos innecesarios. Por ejemplo, <code>ProductRepository</code> solo define el método <code>findById</code>.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: Las clases de alto nivel no dependen de clases de bajo nivel, sino de abstracciones. Por ejemplo, <code>LowStockAlertService</code> depende de la interfaz <code>ProductRepository</code>, no de una implementación concreta.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Con esta guía, has implementado TDD en Java con JUnit, Mockito y una arquitectura hexagonal para la historia de usuario de alertas de bajo stock. Siguiendo las fases de TDD (Rojo, Verde, Refactorización), has construido una solución robusta y mantenible.</p>
+<div class=""note"">
+<p><strong>Nota:</strong> Asegúrate de ejecutar las pruebas en cada fase con el comando <code>mvn test</code>.</p>
+</div>"
+102|Práctica|Escenario 1: Controladores: Ciclos RGR|"<h1>Pruebas Unitarias del Controlador - Escenario 1 (TDD)</h1>
+<p>En esta sección, se aplica TDD (Test-Driven Development) a la capa de controller. Se incluye el código del controlador (`ProductController`) y sus pruebas unitarias.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/
+│   │           │   └── ProductControllerTest.java  # Prueba unitaria del controlador
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria del servicio
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Código del Controlador (`ProductController`)</h2>
+<pre><code>
+// ProductController.java (Controlador REST)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(""/products"")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @PostMapping(""/{id}/minimum-stock"")
+    public ResponseEntity setMinimumStockLevel(
+            @PathVariable String id,
+            @RequestParam int minimumStockLevel) {
+        Product product = new Product(id, 0); // Simulación de un producto existente
+        productService.setMinimumStockLevel(product, minimumStockLevel);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    @PostMapping(""/{id}/check-stock"")
+    public ResponseEntity checkStockLevel(@PathVariable String id) {
+        Product product = new Product(id, 0); // Simulación de un producto existente
+        productService.checkStockLevel(product);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+}
+    </code></pre>
+<h2>Pruebas Unitarias del Controlador (`ProductControllerTest`)</h2>
+<pre><code>
+// ProductControllerTest.java (Prueba unitaria del controlador)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductControllerTest {
+
+    @Mock
+    private ProductService productService;
+
+    @InjectMocks
+    private ProductController productController;
+
+    @Test
+    void whenSetMinimumStockLevel_thenReturnOk() {
+        // Arrange
+        String productId = ""1"";
+        int minimumStockLevel = 10;
+
+        // Act
+        ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+
+        // Assert
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(productService).setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+    }
+
+    @Test
+    void whenCheckStockLevel_thenReturnOk() {
+        // Arrange
+        String productId = ""1"";
+
+        // Act
+        ResponseEntity response = productController.checkStockLevel(productId);
+
+        // Assert
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(productService).checkStockLevel(any(Product.class));
+    }
+}
+    </code></pre>
+<h2>Explicación del Código</h2>
+<h3>Controlador (`ProductController`)</h3>
+<ul>
+<li><strong>Endpoints</strong>:
+<ul>
+<li><code>POST /products/{id}/minimum-stock</code>: Establece el nivel mínimo de stock para un producto.</li>
+<li><code>POST /products/{id}/check-stock</code>: Verifica el nivel de stock de un producto y genera una alerta si es necesario.</li>
+</ul>
+</li>
+<li><strong>Inyección de Dependencias</strong>:
+<ul>
+<li>El controlador depende de <code>ProductService</code>, que se inyecta a través del constructor.</li>
+</ul>
+</li>
+<li><strong>Respuestas HTTP</strong>:
+<ul>
+<li>Se devuelve un <code>ResponseEntity</code> con el código de estado <code>HttpStatus.OK</code> cuando la operación es exitosa.</li>
+</ul>
+</li>
+</ul>
+<h3>Pruebas Unitarias (`ProductControllerTest`)</h3>
+<ul>
+<li><strong>Configuración</strong>:
+<ul>
+<li>Se utiliza <code>Mockito</code> para simular el comportamiento de <code>ProductService</code>.</li>
+<li>Se inyecta el controlador con las dependencias simuladas.</li>
+</ul>
+</li>
+<li><strong>Pruebas</strong>:
+<ul>
+<li><strong><code>whenSetMinimumStockLevel_thenReturnOk</code></strong>: Verifica que el endpoint <code>POST /products/{id}/minimum-stock</code> devuelve un código de estado <code>200 OK</code> y llama al método <code>setMinimumStockLevel</code> del servicio.</li>
+<li><strong><code>whenCheckStockLevel_thenReturnOk</code></strong>: Verifica que el endpoint <code>POST /products/{id}/check-stock</code> devuelve un código de estado <code>200 OK</code> y llama al método <code>checkStockLevel</code> del servicio.</li>
+</ul>
+</li>
+</ul>
+<h2>Aplicación de TDD en el Controlador</h2>
+<ol>
+<li><strong>Fase Red</strong>:
+<ul>
+<li>Escribimos las pruebas unitarias para el controlador antes de implementar los métodos.</li>
+<li>Las pruebas fallan porque los métodos del controlador no están implementados.</li>
+</ul>
+</li>
+<li><strong>Fase Green</strong>:
+<ul>
+<li>Implementamos los métodos del controlador para que las pruebas pasen.</li>
+<li>Verificamos que el controlador maneja correctamente las solicitudes HTTP y llama a los métodos del servicio.</li>
+</ul>
+</li>
+<li><strong>Fase Refactor</strong>:
+<ul>
+<li>Mejoramos el código del controlador sin cambiar su comportamiento.</li>
+<li>Aseguramos que las pruebas sigan pasando después de la refactorización.</li>
+</ul>
+</li>
+</ol>
+<h2>Ejemplo de Refactorización del Controlador</h2>
+<pre><code>
+// ProductController.java (Refactorizado)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(""/products"")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @PostMapping(""/{id}/minimum-stock"")
+    public ResponseEntity setMinimumStockLevel(
+            @PathVariable String id,
+            @RequestParam int minimumStockLevel) {
+        Product product = getProductById(id); // Extracción de lógica repetitiva
+        productService.setMinimumStockLevel(product, minimumStockLevel);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    @PostMapping(""/{id}/check-stock"")
+    public ResponseEntity checkStockLevel(@PathVariable String id) {
+        Product product = getProductById(id); // Extracción de lógica repetitiva
+        productService.checkStockLevel(product);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    private Product getProductById(String id) {
+        return new Product(id, 0); // Simulación de un producto existente
+    }
+}
+    </code></pre>
+<h2>Próximos Pasos</h2>
+<ol>
+<li><strong>Agregar Más Pruebas</strong>:
+<ul>
+<li>Pruebas para manejo de errores (por ejemplo, producto no encontrado).</li>
+<li>Pruebas para validación de entradas (por ejemplo, nivel mínimo de stock inválido).</li>
+</ul>
+</li>
+<li><strong>Integración con la Capa de Infraestructura</strong>:
+<ul>
+<li>Implementar la lógica de persistencia en <code>ProductRepositoryImpl</code>.</li>
+<li>Implementar la lógica de notificaciones en <code>AlertNotifier</code>.</li>
+</ul>
+</li>
+<li><strong>Pruebas de Integración</strong>:
+<ul>
+<li>Verificar que el controlador funciona correctamente con el servicio y la infraestructura.</li>
+</ul>
+</li>
+</ol>"
+103|Práctica|Escenario 1: Controladores: Nuevo ciclo RGR: Rojo|"<h1>Pruebas Unitarias del Controlador - Nuevo Ciclo RGR (Fase Red)</h1>
+<p>En esta fase, se añade una nueva prueba unitaria para un escenario donde no se regresa el status <code>OK</code>, sino un error. Esto podría ocurrir si el producto no existe o si hay un problema al procesar la solicitud.</p>
+<h2>Prueba Unitaria (Fase Red)</h2>
+<pre><code>
+// ProductControllerTest.java (Nueva Prueba Unitária - Fase Red)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductControllerTest {
+
+    @Mock
+    private ProductService productService;
+
+    @InjectMocks
+    private ProductController productController;
+
+    @Test
+    void whenProductDoesNotExist_thenReturnNotFound() {
+        // Arrange
+        String productId = ""999""; // ID de un producto que no existe
+        int minimumStockLevel = 10;
+
+        // Simular una excepción cuando el producto no existe
+        doThrow(new IllegalArgumentException(""Producto no encontrado""))
+            .when(productService)
+            .setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+
+        // Act
+        ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+}
+    </code></pre>
+<h2>Explicación de la Prueba</h2>
+<ul>
+<li><strong>Escenario</strong>:
+<ul>
+<li>Se simula un caso en el que el producto no existe.</li>
+<li>El servicio lanza una excepción <code>IllegalArgumentException</code> con el mensaje ""Producto no encontrado"".</li>
+</ul>
+</li>
+<li><strong>Comportamiento Esperado</strong>:
+<ul>
+<li>El controlador debe capturar la excepción y devolver un código de estado <code>404 NOT FOUND</code>.</li>
+</ul>
+</li>
+<li><strong>Fase Red</strong>:
+<ul>
+<li>La prueba falla porque el controlador no maneja la excepción correctamente.</li>
+</ul>
+</li>
+</ul>
+<h2>Próximos Pasos</h2>
+<ol>
+<li><strong>Fase Green</strong>:
+<ul>
+<li>Implementar la lógica en el controlador para manejar la excepción y devolver el código de estado <code>404 NOT FOUND</code>.</li>
+</ul>
+</li>
+<li><strong>Fase Refactor</strong>:
+<ul>
+<li>Mejorar el código del controlador sin cambiar su comportamiento.</li>
+</ul>
+</li>
+</ol>"
+105|Práctica|Escenario 1: Controladores: Nuevo ciclo RGR: Refactorización|"<h1>Pruebas Unitarias del Controlador - Nuevo Ciclo RGR (Fase Refactor)</h1>
+<p>En esta fase, se mejora el código del controlador sin cambiar su comportamiento, asegurando que las pruebas sigan pasando. Se enfatiza la claridad, mantenibilidad y adherencia a los principios SOLID.</p>
+<h2>Implementación del Controlador (Fase Refactor)</h2>
+<pre><code>
+// ProductController.java (Controlador REST - Fase Refactor)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(""/products"")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @PostMapping(""/{id}/minimum-stock"")
+    public ResponseEntity setMinimumStockLevel(
+            @PathVariable String id,
+            @RequestParam int minimumStockLevel) {
+        try {
+            Product product = getProductById(id); // Extracción de lógica repetitiva
+            productService.setMinimumStockLevel(product, minimumStockLevel);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        } catch (IllegalArgumentException e) {
+            return handleProductNotFound(); // Manejo de excepciones encapsulado
+        }
+    }
+
+    @PostMapping(""/{id}/check-stock"")
+    public ResponseEntity checkStockLevel(@PathVariable String id) {
+        Product product = getProductById(id); // Extracción de lógica repetitiva
+        productService.checkStockLevel(product);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+    private Product getProductById(String id) {
+        return new Product(id, 0); // Simulación de un producto existente
+    }
+
+    private ResponseEntity handleProductNotFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+}
+    </code></pre>
+<h2>Explicación de la Refactorización</h2>
+<ul>
+<li><strong>Extracción de Métodos</strong>:
+<ul>
+<li>Se extrajo la lógica repetitiva de obtener un producto por su ID en el método <code>getProductById</code>.</li>
+<li>Se encapsuló el manejo de excepciones en el método <code>handleProductNotFound</code>.</li>
+</ul>
+</li>
+<li><strong>Claridad del Código</strong>:
+<ul>
+<li>Los métodos <code>setMinimumStockLevel</code> y <code>checkStockLevel</code> son más legibles y se enfocan en su responsabilidad principal.</li>
+</ul>
+</li>
+<li><strong>Mantenibilidad</strong>:
+<ul>
+<li>La lógica de manejo de excepciones y obtención de productos está encapsulada, lo que facilita su mantenimiento y extensión.</li>
+</ul>
+</li>
+</ul>
+<h2>Prueba Unitaria (Fase Refactor)</h2>
+<pre><code>
+// ProductControllerTest.java (Prueba Unitária - Fase Refactor)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductControllerTest {
+
+    @Mock
+    private ProductService productService;
+
+    @InjectMocks
+    private ProductController productController;
+
+    @Test
+    void whenProductDoesNotExist_thenReturnNotFound() {
+        // Arrange
+        String productId = ""999""; // ID de un producto que no existe
+        int minimumStockLevel = 10;
+
+        // Simular una excepción cuando el producto no existe
+        doThrow(new IllegalArgumentException(""Producto no encontrado""))
+            .when(productService)
+            .setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+
+        // Act
+        ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+}
+    </code></pre>
+<h2>Explicación de la Prueba</h2>
+<ul>
+<li><strong>Escenario</strong>:
+<ul>
+<li>Se simula un caso en el que el producto no existe.</li>
+<li>El servicio lanza una excepción <code>IllegalArgumentException</code> con el mensaje ""Producto no encontrado"".</li>
+</ul>
+</li>
+<li><strong>Comportamiento Esperado</strong>:
+<ul>
+<li>El controlador captura la excepción y devuelve un código de estado <code>404 NOT FOUND</code>.</li>
+</ul>
+</li>
+<li><strong>Fase Refactor</strong>:
+<ul>
+<li>La prueba sigue pasando después de la refactorización, lo que garantiza que el comportamiento no ha cambiado.</li>
+</ul>
+</li>
+</ul>
+<h2>Próximos Pasos</h2>
+<ol>
+<li><strong>Agregar Más Pruebas</strong>:
+<ul>
+<li>Pruebas para manejo de errores adicionales (por ejemplo, validación de entradas).</li>
+<li>Pruebas para otros endpoints del controlador.</li>
+</ul>
+</li>
+<li><strong>Integración con la Capa de Infraestructura</strong>:
+<ul>
+<li>Implementar la lógica de persistencia en <code>ProductRepositoryImpl</code>.</li>
+<li>Implementar la lógica de notificaciones en <code>AlertNotifier</code>.</li>
+</ul>
+</li>
+<li><strong>Pruebas de Integración</strong>:
+<ul>
+<li>Verificar que el controlador funciona correctamente con el servicio y la infraestructura.</li>
+</ul>
+</li>
+</ol>"
+104|Práctica|Escenario 1: Controladores: Nuevo ciclo RGR: Verde|"<h1>Pruebas Unitarias del Controlador - Nuevo Ciclo RGR (Fase Green)</h1>
+<p>En esta fase, se implementa la lógica en el controlador para manejar la excepción y devolver el código de estado <code>404 NOT FOUND</code> cuando el producto no existe.</p>
+<h2>Implementación del Controlador (Fase Green)</h2>
+<pre><code>
+// ProductController.java (Controlador REST - Fase Green)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(""/products"")
+public class ProductController {
+
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
+
+    @PostMapping(""/{id}/minimum-stock"")
+    public ResponseEntity setMinimumStockLevel(
+            @PathVariable String id,
+            @RequestParam int minimumStockLevel) {
+        try {
+            Product product = new Product(id, 0); // Simulación de un producto existente
+            productService.setMinimumStockLevel(product, minimumStockLevel);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @PostMapping(""/{id}/check-stock"")
+    public ResponseEntity checkStockLevel(@PathVariable String id) {
+        Product product = new Product(id, 0); // Simulación de un producto existente
+        productService.checkStockLevel(product);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+}
+    </code></pre>
+<h2>Explicación de la Implementación</h2>
+<ul>
+<li><strong>Manejo de Excepciones</strong>:
+<ul>
+<li>Se añade un bloque <code>try-catch</code> en el método <code>setMinimumStockLevel</code> para capturar la excepción <code>IllegalArgumentException</code>.</li>
+<li>Si se lanza la excepción, se devuelve un código de estado <code>404 NOT FOUND</code>.</li>
+</ul>
+</li>
+<li><strong>Comportamiento Esperado</strong>:
+<ul>
+<li>Cuando el producto no existe, el servicio lanza una excepción, y el controlador devuelve <code>404 NOT FOUND</code>.</li>
+<li>Cuando el producto existe, el controlador devuelve <code>200 OK</code>.</li>
+</ul>
+</li>
+</ul>
+<h2>Prueba Unitaria (Fase Green)</h2>
+<pre><code>
+// ProductControllerTest.java (Prueba Unitária - Fase Green)
+package com.store.application;
+
+import com.store.domain.model.Product;
+import com.store.domain.service.ProductService;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductControllerTest {
+
+    @Mock
+    private ProductService productService;
+
+    @InjectMocks
+    private ProductController productController;
+
+    @Test
+    void whenProductDoesNotExist_thenReturnNotFound() {
+        // Arrange
+        String productId = ""999""; // ID de un producto que no existe
+        int minimumStockLevel = 10;
+
+        // Simular una excepción cuando el producto no existe
+        doThrow(new IllegalArgumentException(""Producto no encontrado""))
+            .when(productService)
+            .setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+
+        // Act
+        ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+
+        // Assert
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+}
+    </code></pre>
+<h2>Explicación de la Prueba</h2>
+<ul>
+<li><strong>Escenario</strong>:
+<ul>
+<li>Se simula un caso en el que el producto no existe.</li>
+<li>El servicio lanza una excepción <code>IllegalArgumentException</code> con el mensaje ""Producto no encontrado"".</li>
+</ul>
+</li>
+<li><strong>Comportamiento Esperado</strong>:
+<ul>
+<li>El controlador captura la excepción y devuelve un código de estado <code>404 NOT FOUND</code>.</li>
+</ul>
+</li>
+<li><strong>Fase Green</strong>:
+<ul>
+<li>La prueba pasa porque el controlador maneja la excepción correctamente.</li>
+</ul>
+</li>
+</ul>
+<h2>Próximos Pasos</h2>
+<ol>
+<li><strong>Fase Refactor</strong>:
+<ul>
+<li>Mejorar el código del controlador sin cambiar su comportamiento.</li>
+<li>Por ejemplo, se podría extraer la lógica de manejo de excepciones en un método separado o usar un manejador global de excepciones.</li>
+</ul>
+</li>
+</ol>"
+67|Práctica|Escenario 2: Fase Roja|"<h1>Prueba Unitaria - Escenario de Prueba 2 (Fase Red TDD)</h1>
+<p>Esta prueba unitaria corresponde al Escenario de Prueba 2: Configuración de Nivel Mínimo. Estamos en la fase <strong>Red</strong> de <strong>TDD</strong>, donde la prueba falla porque la implementación aún no existe.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Código de la Prueba Unitaria</h2>
+<p><button class=""copy-button"">Copiar Código de Prueba</button></p>
+<pre id=""test-code""><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ProductService productService = new ProductService(productRepository);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+}
+    </code></pre>
+<h2>Interfaces y Clases del Dominio</h2>
+<p><button class=""copy-button"">Copiar Interfaces y Clases</button></p>
+<pre id=""interface-code""><code>
+// Product.java (Modelo de Dominio)
+package com.store.domain.model;
+
+public class Product {
+    private String name;
+    private int stock;
+    private int minimumStockLevel;
+
+    public Product(String name, int stock) {
+        this.name = name;
+        this.stock = stock;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public int getMinimumStockLevel() {
+        return minimumStockLevel;
+    }
+
+    public void setMinimumStockLevel(int minimumStockLevel) {
+        this.minimumStockLevel = minimumStockLevel;
+    }
+}
+
+// ProductRepository.java (Puerto de Dominio)
+package com.store.domain.port;
+
+import com.store.domain.model.Product;
+
+public interface ProductRepository {
+    void save(Product product);
+}
+
+// ProductService.java (Servicio de Dominio)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        // Implementación pendiente (Fase Red de TDD)
+    }
+}
+    </code></pre>
+<h2>Uso de SOLID</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: Cada clase tiene una única responsabilidad. Por ejemplo, `ProductService` se encarga de la lógica de negocio relacionada con el stock.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El diseño permite extender el comportamiento (por ejemplo, añadir nuevos tipos de notificaciones) sin modificar el código existente.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento del sistema.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: `ProductRepository` define una interfaz específica para guardar productos, sin imponer métodos innecesarios.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: `ProductService` depende de la abstracción `ProductRepository`, no de una implementación concreta.</li>
+</ul>
+<h2>Fase Red de TDD</h2>
+<p>En esta fase, la prueba unitaria está diseñada para fallar porque la implementación de `setMinimumStockLevel` en `ProductService` aún no existe. Esto es intencional en TDD, ya que primero escribimos la prueba (que falla) y luego implementamos el código para hacerla pasar.</p>
+<p>
+<script>
+        function copyCode(elementId) {
+            const codeElement = document.getElementById(elementId);
+            const textArea = document.createElement(""textarea"");
+            textArea.value = codeElement.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            alert('Código copiado al portapapeles');
+        }
+    </script>
+</p>"
+14|Práctica|Historia de usuario|"<h1>Historia de Usuario: Gestión de Inventario</h1>
+<h2>Descripción</h2>
+<blockquote>
+<p><strong>Como</strong> administrador de inventario,</p>
+<p><strong>Quiero</strong> recibir alertas automáticas cuando el stock de un producto esté por debajo del nivel mínimo,</p>
+<p><strong>Para que</strong> pueda reabastecer el inventario a tiempo y evitar la falta de productos en la tienda.</p>
+</blockquote>
+<h2>Criterios de Aceptación</h2>
+<ol>
+<li><strong>Notificación de Stock Bajo</strong>:
+<ul>
+<li>El sistema debe enviar una alerta cuando el stock de un producto sea menor o igual al nivel mínimo configurado.</li>
+<li>La alerta debe incluir el nombre del producto, la cantidad actual y el nivel mínimo.</li>
+</ul>
+</li>
+<li><strong>Configuración de Niveles Mínimos</strong>:
+<ul>
+<li>El administrador debe poder configurar el nivel mínimo de stock para cada producto.</li>
+<li>El nivel mínimo debe ser un valor numérico mayor que cero.</li>
+</ul>
+</li>
+<li><strong>Alertas en Tiempo Real</strong>:
+<ul>
+<li>Las alertas deben generarse en tiempo real cuando el stock se actualice (por ejemplo, después de una venta o un reabastecimiento).</li>
+<li>Las alertas deben ser visibles en el panel de control del administrador y enviarse por correo electrónico.</li>
+</ul>
+</li>
+<li><strong>Historial de Alertas</strong>:
+<ul>
+<li>El sistema debe mantener un historial de todas las alertas generadas, incluyendo la fecha, el producto y el nivel de stock en ese momento.</li>
+</ul>
+</li>
+<li><strong>Integración con Proveedores</strong>:
+<ul>
+<li>Si el producto está asociado a un proveedor, el sistema debe sugerir una orden de compra automática cuando se active la alerta de stock bajo.</li>
+</ul>
+</li>
+</ol>
+<h2>Escenarios de Prueba</h2>
+<div class=""scenario"">
+<h3>Escenario 1: Alerta de Stock Bajo</h3>
+<ul>
+<li><strong>Dado</strong> que el producto ""Camiseta Azul"" tiene un nivel mínimo de stock de 10 unidades,</li>
+<li><strong>Cuando</strong> el stock actual de ""Camiseta Azul"" se reduce a 5 unidades,</li>
+<li><strong>Entonces</strong> el sistema debe enviar una alerta indicando que el stock está por debajo del nivel mínimo.</li>
+</ul>
+</div>
+<div class=""scenario"">
+<h3>Escenario 2: Configuración de Nivel Mínimo</h3>
+<ul>
+<li><strong>Dado</strong> que el administrador está en la página de configuración de un producto,</li>
+<li><strong>Cuando</strong> el administrador establece el nivel mínimo de stock en 15 unidades,</li>
+<li><strong>Entonces</strong> el sistema debe guardar este valor y usarlo para futuras alertas.</li>
+</ul>
+</div>
+<div class=""scenario"">
+<h3>Escenario 3: Historial de Alertas</h3>
+<ul>
+<li><strong>Dado</strong> que se han generado alertas de stock bajo para varios productos,</li>
+<li><strong>Cuando</strong> el administrador accede al historial de alertas,</li>
+<li><strong>Entonces</strong> el sistema debe mostrar una lista de todas las alertas con la fecha, el producto y el nivel de stock en ese momento.</li>
+</ul>
+</div>
+<div class=""scenario"">
+<h3>Escenario 4: Sugerencia de Orden de Compra</h3>
+<ul>
+<li><strong>Dado</strong> que el producto ""Zapatos Deportivos"" tiene un proveedor asociado y su stock está por debajo del nivel mínimo,</li>
+<li><strong>Cuando</strong> se genera una alerta de stock bajo,</li>
+<li><strong>Entonces</strong> el sistema debe sugerir una orden de compra automática al proveedor.</li>
+</ul>
+</div>
+<h2>Beneficios</h2>
+<ul>
+<li><strong>Evita la falta de productos</strong>: Al recibir alertas tempranas, el administrador puede reabastecer el inventario antes de que se agoten los productos.</li>
+<li><strong>Mejora la eficiencia</strong>: Las alertas automáticas reducen la necesidad de revisiones manuales del inventario.</li>
+<li><strong>Optimiza la gestión de proveedores</strong>: La integración con proveedores agiliza el proceso de reabastecimiento.</li>
+</ul>
+<h2>Notas Adicionales</h2>
+<ul>
+<li><strong>Prioridad</strong>: Alta. La gestión eficiente del inventario es crítica para el éxito de un negocio de retail.</li>
+<li><strong>Dependencias</strong>: Integración con el sistema de ventas y el módulo de proveedores.</li>
+<li><strong>Riesgos</strong>: Si las alertas no se generan correctamente, podría haber falta de productos en la tienda.</li>
+</ul>
+<div class=""note""> </div>"
+68|Práctica|Escenario 2: Fase Verde|"<h1>Prueba Unitaria - Escenario de Prueba 2 (Fase Green TDD)</h1>
+<p>Hemos implementado la lógica necesaria en el servicio de dominio para que la prueba unitaria pase. Ahora estamos en la fase <strong>Green</strong> de <strong>TDD</strong>.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Código de la Prueba Unitaria (Fase Green)</h2>
+<p><button class=""copy-button"">Copiar Código de Prueba</button></p>
+<pre id=""test-code""><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ProductService productService = new ProductService(productRepository);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+}
+    </code></pre>
+<h2>Implementación del Servicio de Dominio (Fase Green)</h2>
+<p><button class=""copy-button"">Copiar Implementación del Servicio</button></p>
+<pre id=""service-code""><code>
+// ProductService.java (Servicio de Dominio)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        // Validar que el nivel mínimo sea mayor que cero
+        if (minimumStockLevel &lt;= 0) {
+            throw new IllegalArgumentException(""El nivel mínimo de stock debe ser mayor que cero."");
+        }
+
+        // Establecer el nivel mínimo de stock
+        product.setMinimumStockLevel(minimumStockLevel);
+
+        // Guardar el producto actualizado en el repositorio
+        productRepository.save(product);
+    }
+}
+    </code></pre>
+<h2>Interfaces y Clases del Dominio</h2>
+<p><button class=""copy-button"">Copiar Interfaces y Clases</button></p>
+<pre id=""interface-code""><code>
+// Product.java (Modelo de Dominio)
+package com.store.domain.model;
+
+public class Product {
+    private String name;
+    private int stock;
+    private int minimumStockLevel;
+
+    public Product(String name, int stock) {
+        this.name = name;
+        this.stock = stock;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public int getMinimumStockLevel() {
+        return minimumStockLevel;
+    }
+
+    public void setMinimumStockLevel(int minimumStockLevel) {
+        this.minimumStockLevel = minimumStockLevel;
+    }
+}
+
+// ProductRepository.java (Puerto de Dominio)
+package com.store.domain.port;
+
+import com.store.domain.model.Product;
+
+public interface ProductRepository {
+    void save(Product product);
+}
+    </code></pre>
+<h2>Uso de SOLID</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: `ProductService` tiene una única responsabilidad: gestionar la lógica de negocio relacionada con el stock.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El diseño permite extender el comportamiento (por ejemplo, añadir validaciones adicionales) sin modificar el código existente.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento del sistema.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: `ProductRepository` define una interfaz específica para guardar productos, sin imponer métodos innecesarios.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: `ProductService` depende de la abstracción `ProductRepository`, no de una implementación concreta.</li>
+</ul>
+<h2>Fase Green de TDD</h2>
+<p>En esta fase, hemos implementado la lógica en `ProductService` para que la prueba unitaria pase. La validación del nivel mínimo de stock y el guardado del producto en el repositorio están ahora completos.</p>
+<p>
+<script>
+        function copyCode(elementId) {
+            const codeElement = document.getElementById(elementId);
+            const textArea = document.createElement(""textarea"");
+            textArea.value = codeElement.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            alert('Código copiado al portapapeles');
+        }
+    </script>
+</p>"
+69|Práctica|Escenario 2: Fase Refactorización|"<h1>Prueba Unitaria - Escenario de Prueba 2 (Fase Refactor TDD)</h1>
+<p>Hemos refactorizado el código para mejorar su claridad, mantenibilidad y adherencia a los principios SOLID. Ahora estamos en la fase <strong>Refactor</strong> de <strong>TDD</strong>.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       └── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Código de la Prueba Unitaria (Refactorizada)</h2>
+<p><button class=""copy-button"">Copiar Código de Prueba</button></p>
+<pre id=""test-code""><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ProductService productService = new ProductService(productRepository);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+
+    @Test
+    void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ProductService productService = new ProductService(productRepository);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int invalidMinimumStockLevel = 0;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+        );
+        assertEquals(""El nivel mínimo de stock debe ser mayor que cero."", exception.getMessage());
+        verify(productRepository, never()).save(product);
+    }
+}
+    </code></pre>
+<h2>Implementación del Servicio de Dominio (Refactorizada)</h2>
+<p><button class=""copy-button"">Copiar Implementación del Servicio</button></p>
+<pre id=""service-code""><code>
+// ProductService.java (Servicio de Dominio - Refactorizado)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        productRepository.save(product);
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel) {
+        if (minimumStockLevel &lt;= 0) {
+            throw new IllegalArgumentException(""El nivel mínimo de stock debe ser mayor que cero."");
+        }
+    }
+}
+    </code></pre>
+<h2>Interfaces y Clases del Dominio (Refactorizadas)</h2>
+<p><button class=""copy-button"">Copiar Interfaces y Clases</button></p>
+<pre id=""interface-code""><code>
+// Product.java (Modelo de Dominio - Refactorizado)
+package com.store.domain.model;
+
+public class Product {
+    private final String name;
+    private final int stock;
+    private int minimumStockLevel;
+
+    public Product(String name, int stock) {
+        this.name = name;
+        this.stock = stock;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public int getMinimumStockLevel() {
+        return minimumStockLevel;
+    }
+
+    public void setMinimumStockLevel(int minimumStockLevel) {
+        this.minimumStockLevel = minimumStockLevel;
+    }
+}
+
+// ProductRepository.java (Puerto de Dominio - Refactorizado)
+package com.store.domain.port;
+
+import com.store.domain.model.Product;
+
+public interface ProductRepository {
+    void save(Product product);
+}
+    </code></pre>
+<h2>Mejoras en la Refactorización</h2>
+<ul>
+<li><strong>Extracción de Métodos</strong>: Se extrajo la validación del nivel mínimo de stock en un método privado (`validateMinimumStockLevel`) para mejorar la claridad y reutilización.</li>
+<li><strong>Inmutabilidad Parcial</strong>: Se hicieron los campos `name` y `stock` de `Product` finales para garantizar que no cambien después de la creación del objeto.</li>
+<li><strong>Pruebas Adicionales</strong>: Se añadió una nueva prueba unitaria para validar el comportamiento cuando se proporciona un nivel mínimo de stock inválido.</li>
+<li><strong>Claridad del Código</strong>: Se mejoró la legibilidad del código en `ProductService` y `Product`.</li>
+</ul>
+<h2>Uso de SOLID</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: Cada clase y método tiene una única responsabilidad.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El diseño permite extender el comportamiento sin modificar el código existente.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Las implementaciones de `ProductRepository` pueden ser sustituidas sin afectar el comportamiento.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: `ProductRepository` define una interfaz específica y cohesiva.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: `ProductService` depende de una abstracción (`ProductRepository`), no de una implementación concreta.</li>
+</ul>
+<h2>Fase Refactor de TDD</h2>
+<p>En esta fase, hemos mejorado el código sin cambiar su comportamiento. Las pruebas unitarias siguen pasando, lo que garantiza que la refactorización no ha introducido errores.</p>
+<p>
+<script>
+        function copyCode(elementId) {
+            const codeElement = document.getElementById(elementId);
+            const textArea = document.createElement(""textarea"");
+            textArea.value = codeElement.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            alert('Código copiado al portapapeles');
+        }
+    </script>
+</p>"
+70|Práctica|Escenario 1. Fase Roja|"<h1>Prueba Unitaria - Escenario 1 (Fase Red TDD)</h1>
+<p>Esta prueba unitaria corresponde al Escenario 1: Alerta de Stock Bajo. Estamos en la fase <strong>Red</strong> de <strong>TDD</strong>, donde la prueba falla porque la implementación aún no existe.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           │       └── AlertNotifier.java     # Nueva interfaz para notificaciones
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Pruebas Unitarias Actualizadas (Fase Red)</h2>
+<pre><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+
+    @Test
+    void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int invalidMinimumStockLevel = 0;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+        );
+        assertEquals(""El nivel mínimo de stock debe ser mayor que cero."", exception.getMessage());
+        verify(productRepository, never()).save(product);
+    }
+
+    @Test
+    void whenStockIsBelowMinimumLevel_thenAlertIsTriggered() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        product.setMinimumStockLevel(10); // Nivel mínimo configurado
+
+        // Act
+        product.setStock(5); // Reducir el stock por debajo del nivel mínimo
+        productService.checkStockLevel(product);
+
+        // Assert
+        verify(alertNotifier).notifyLowStock(product);
+    }
+}
+    </code></pre>
+<h2>Nuevas Interfaces y Métodos Vacíos</h2>
+<pre><code>
+// AlertNotifier.java (Nueva Interfaz para Notificaciones)
+package com.store.domain.port;
+
+import com.store.domain.model.Product;
+
+public interface AlertNotifier {
+    void notifyLowStock(Product product);
+}
+
+// Product.java (Modelo de Dominio - Actualizado)
+package com.store.domain.model;
+
+public class Product {
+    private final String name;
+    private int stock; // Stock ahora es mutable
+    private int minimumStockLevel;
+
+    public Product(String name, int stock) {
+        this.name = name;
+        this.stock = stock;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public void setStock(int stock) {
+        this.stock = stock;
+    }
+
+    public int getMinimumStockLevel() {
+        return minimumStockLevel;
+    }
+
+    public void setMinimumStockLevel(int minimumStockLevel) {
+        this.minimumStockLevel = minimumStockLevel;
+    }
+}
+
+// ProductService.java (Servicio de Dominio - Actualizado)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+    private final AlertNotifier alertNotifier;
+
+    public ProductService(ProductRepository productRepository, AlertNotifier alertNotifier) {
+        this.productRepository = productRepository;
+        this.alertNotifier = alertNotifier;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        productRepository.save(product);
+    }
+
+    public void checkStockLevel(Product product) {
+        // Implementación pendiente (Fase Red de TDD)
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel) {
+        if (minimumStockLevel &lt;= 0) {
+            throw new IllegalArgumentException(""El nivel mínimo de stock debe ser mayor que cero."");
+        }
+    }
+}
+    </code></pre>
+<h2>Explicación de la Nueva Prueba</h2>
+<ul>
+<li><strong>Arrange</strong>: Se configura un producto con un nivel mínimo de stock de 10 unidades y un stock inicial de 20 unidades.</li>
+<li><strong>Act</strong>: Se reduce el stock del producto a 5 unidades (por debajo del nivel mínimo) utilizando el método `setStock` y se llama al método `checkStockLevel`.</li>
+<li><strong>Assert</strong>: Se verifica que se llama al método `notifyLowStock` de `AlertNotifier` para generar la alerta.</li>
+</ul>
+<h2>Fase Red de TDD</h2>
+<p>En esta fase, la prueba unitaria está diseñada para fallar porque la implementación de `checkStockLevel` en `ProductService` aún no existe. Esto es intencional en TDD, ya que primero escribimos la prueba (que falla) y luego implementamos el código para hacerla pasar.</p>
+<h2>Próximos Pasos</h2>
+<p>Para pasar a la fase <strong>Green</strong>, se debe implementar la lógica en `ProductService` para verificar el stock y generar la alerta cuando sea necesario. Esto incluiría:</p>
+<ol>
+<li>Implementar el método `checkStockLevel` en `ProductService`.</li>
+<li>Llamar a `notifyLowStock` de `AlertNotifier` cuando el stock esté por debajo del nivel mínimo.</li>
+<li>Actualizar la prueba unitaria para verificar que la alerta se genera correctamente.</li>
+</ol>"
+71|Práctica|Escenario 1: Fase Verde|"<h1>Prueba Unitaria - Escenario 1 (Fase Green TDD)</h1>
+<p>Hemos implementado la lógica necesaria en el servicio de dominio para que la prueba unitaria existente pase. Ahora estamos en la fase <strong>Green</strong> de <strong>TDD</strong>.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Implementación del Servicio de Dominio (Fase Green)</h2>
+<pre><code>
+// ProductService.java (Servicio de Dominio - Actualizado)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+    private final AlertNotifier alertNotifier;
+
+    public ProductService(ProductRepository productRepository, AlertNotifier alertNotifier) {
+        this.productRepository = productRepository;
+        this.alertNotifier = alertNotifier;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        productRepository.save(product);
+    }
+
+    public void checkStockLevel(Product product) {
+        if (product.getStock() &lt;= product.getMinimumStockLevel()) {
+            alertNotifier.notifyLowStock(product);
+        }
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel) {
+        if (minimumStockLevel &lt;= 0) {
+            throw new IllegalArgumentException(""El nivel mínimo de stock debe ser mayor que cero."");
+        }
+    }
+}
+    </code></pre>
+<h2>Explicación de la Implementación</h2>
+<ul>
+<li><strong>Método `checkStockLevel`</strong>:
+<ul>
+<li>Se implementó la lógica para verificar si el stock del producto está por debajo del nivel mínimo.</li>
+<li>Si el stock es menor o igual al nivel mínimo, se llama al método `notifyLowStock` de `AlertNotifier` para generar una alerta.</li>
+</ul>
+</li>
+<li><strong>Validación de Nivel Mínimo</strong>:
+<ul>
+<li>Se mantuvo la validación en `setMinimumStockLevel` para asegurar que el nivel mínimo sea mayor que cero.</li>
+</ul>
+</li>
+</ul>
+<h2>Pruebas Unitarias (Fase Green)</h2>
+<pre><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+
+    @Test
+    void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int invalidMinimumStockLevel = 0;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+        );
+        assertEquals(""El nivel mínimo de stock debe ser mayor que cero."", exception.getMessage());
+        verify(productRepository, never()).save(product);
+    }
+
+    @Test
+    void whenStockIsBelowMinimumLevel_thenAlertIsTriggered() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        product.setMinimumStockLevel(10); // Nivel mínimo configurado
+
+        // Act
+        product.setStock(5); // Reducir el stock por debajo del nivel mínimo
+        productService.checkStockLevel(product);
+
+        // Assert
+        verify(alertNotifier).notifyLowStock(product);
+    }
+}
+    </code></pre>
+<h2>Explicación de las Pruebas</h2>
+<ul>
+<li><strong>Prueba `whenStockIsBelowMinimumLevel_thenAlertIsTriggered`</strong>:
+<ul>
+<li>Verifica que se genera una alerta cuando el stock está por debajo del nivel mínimo.</li>
+<li>Ahora pasa porque la lógica de `checkStockLevel` está implementada.</li>
+</ul>
+</li>
+</ul>
+<h2>Fase Green de TDD</h2>
+<p>En esta fase, la prueba unitaria pasa porque la implementación de `checkStockLevel` en `ProductService` está completa. La lógica de alertas se ha implementado correctamente, y la prueba verifica que el comportamiento es el esperado.</p>
+<h2>Próximos Pasos</h2>
+<p>Ahora que la prueba pasa, puedes continuar con la fase <strong>Refactor</strong> para mejorar el código sin cambiar su comportamiento. Algunas sugerencias para refactorizar incluyen:</p>
+<ol>
+<li>Extraer la lógica de validación del nivel mínimo de stock en una clase separada si es necesario.</li>
+<li>Mejorar la claridad del código en `ProductService` y `Product`.</li>
+<li>Añadir más pruebas unitarias para cubrir casos adicionales, como stock igual al nivel mínimo.</li>
+</ol>"
+72|Práctica|Escenario 1: Fase Refactorización|"<h1>Prueba Unitaria - Escenario 1 (Fase Refactor TDD)</h1>
+<p>Hemos refactorizado el código para mejorar su claridad, mantenibilidad y adherencia a los principios SOLID. Ahora estamos en la fase <strong>Refactor</strong> de <strong>TDD</strong>.</p>
+<h2>Estructura de Carpetas</h2>
+<pre><code>
+src/
+├── main/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           ├── application/          # Capa de aplicación
+│   │           │   └── ProductController.java  # Controlador REST (no incluido en el ejemplo)
+│   │           ├── domain/               # Capa de dominio
+│   │           │   ├── model/
+│   │           │   │   └── Product.java  # Entidad de dominio
+│   │           │   ├── service/
+│   │           │   │   └── ProductService.java  # Servicio de dominio
+│   │           │   └── port/
+│   │           │       ├── ProductRepository.java  # Puerto (interfaz de repositorio)
+│   │           │       └── AlertNotifier.java     # Interfaz para notificaciones
+│   │           └── infrastructure/       # Capa de infraestructura
+│   │               └── persistence/
+│   │                   └── ProductRepositoryImpl.java  # Implementación del repositorio (no incluido en el ejemplo)
+│   ├── resources/
+│   │   └── application.properties        # Configuración de la aplicación
+├── test/
+│   ├── java/
+│   │   └── com/
+│   │       └── store/
+│   │           └── domain/
+│   │               └── service/
+│   │                   └── ProductServiceTest.java  # Prueba unitaria
+│   └── resources/
+│       └── application-test.properties   # Configuración para pruebas
+    </code></pre>
+<h2>Implementación del Servicio de Dominio (Refactorizada)</h2>
+<pre><code>
+// ProductService.java (Servicio de Dominio - Refactorizado)
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+    private final AlertNotifier alertNotifier;
+
+    public ProductService(ProductRepository productRepository, AlertNotifier alertNotifier) {
+        this.productRepository = productRepository;
+        this.alertNotifier = alertNotifier;
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        productRepository.save(product);
+    }
+
+    public void checkStockLevel(Product product) {
+        if (isStockBelowMinimumLevel(product)) {
+            alertNotifier.notifyLowStock(product);
+        }
+    }
+
+    private boolean isStockBelowMinimumLevel(Product product) {
+        return product.getStock() &lt;= product.getMinimumStockLevel();
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel) {
+        if (minimumStockLevel &lt;= 0) {
+            throw new IllegalArgumentException(""El nivel mínimo de stock debe ser mayor que cero."");
+        }
+    }
+}
+    </code></pre>
+<h2>Explicación de la Refactorización</h2>
+<ul>
+<li><strong>Extracción de Métodos</strong>:
+<ul>
+<li>Se extrajo la lógica de verificación del stock en un método privado (`isStockBelowMinimumLevel`) para mejorar la claridad y reutilización.</li>
+</ul>
+</li>
+<li><strong>Claridad del Código</strong>:
+<ul>
+<li>El método `checkStockLevel` ahora es más legible y se enfoca en su responsabilidad principal.</li>
+</ul>
+</li>
+<li><strong>Mantenibilidad</strong>:
+<ul>
+<li>La lógica de validación y verificación del stock está encapsulada en métodos privados, lo que facilita su mantenimiento y extensión.</li>
+</ul>
+</li>
+</ul>
+<h2>Pruebas Unitarias (Fase Refactor)</h2>
+<pre><code>
+package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import com.store.domain.port.AlertNotifier;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ProductServiceTest {
+
+    @Test
+    void whenSetMinimumStockLevel_thenLevelIsSaved() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int newMinimumStockLevel = 15;
+
+        // Act
+        productService.setMinimumStockLevel(product, newMinimumStockLevel);
+
+        // Assert
+        verify(productRepository).save(product);
+        assertEquals(newMinimumStockLevel, product.getMinimumStockLevel());
+    }
+
+    @Test
+    void whenSetMinimumStockLevelWithInvalidValue_thenThrowException() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        int invalidMinimumStockLevel = 0;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.setMinimumStockLevel(product, invalidMinimumStockLevel)
+        );
+        assertEquals(""El nivel mínimo de stock debe ser mayor que cero."", exception.getMessage());
+        verify(productRepository, never()).save(product);
+    }
+
+    @Test
+    void whenStockIsBelowMinimumLevel_thenAlertIsTriggered() {
+        // Arrange
+        ProductRepository productRepository = mock(ProductRepository.class);
+        AlertNotifier alertNotifier = mock(AlertNotifier.class);
+        ProductService productService = new ProductService(productRepository, alertNotifier);
+        Product product = new Product(""Camiseta Azul"", 20);
+        product.setMinimumStockLevel(10); // Nivel mínimo configurado
+
+        // Act
+        product.setStock(5); // Reducir el stock por debajo del nivel mínimo
+        productService.checkStockLevel(product);
+
+        // Assert
+        verify(alertNotifier).notifyLowStock(product);
+    }
+}
+    </code></pre>
+<h2>Explicación de las Pruebas</h2>
+<ul>
+<li><strong>Pruebas Existentes</strong>:
+<ul>
+<li>Las pruebas siguen pasando después de la refactorización, lo que garantiza que el comportamiento no ha cambiado.</li>
+</ul>
+</li>
+</ul>
+<h2>Fase Refactor de TDD</h2>
+<p>En esta fase, hemos mejorado el código sin cambiar su comportamiento. Las pruebas unitarias siguen pasando, lo que garantiza que la refactorización no ha introducido errores.</p>
+<h2>Próximos Pasos</h2>
+<p>Ahora que el código está refactorizado, puedes continuar con el desarrollo iterativo siguiendo el ciclo TDD (Red, Green, Refactor) para implementar nuevas funcionalidades o mejorar las existentes.</p>"
+142|Práctica|Stubs Argument Matchers. Nuevo requerimiento. Fase Roja|"<div class=""tdd-implementation"">
+<h2>Implementación TDD para Incrementar Stock </h2>
+<section class=""acceptance-criteria"">
+<h3>Criterio de Aceptación</h3>
+<p><strong>El sistema debe permitir incrementar el stock de un producto existente</strong></p>
+</section>
+<section class=""tdd-phase"">
+<h3>Fase Roja: Prueba Fallida con Mockito clásico</h3>
+<div class=""test-code"">
+<h4>Prueba Unitaria (ProductServiceTest)</h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""test-code""><code class=""java"">package com.store.domain.service;
+
+import com.store.domain.model.Product;
+import com.store.domain.port.ProductRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ProductServiceTest {
+
+    @Mock
+    private ProductRepository productRepository;
+    
+    @Test
+    void incrementStock_ValidIncrement_ShouldUpdateProductStock() {
+        // Arrange
+        String productName = ""Camiseta Azul"";
+        int initialStock = 10;
+        int increment = 5;
+        Product product = new Product(productName, initialStock);
+        
+        ProductService productService = new ProductService(productRepository);
+        doReturn(product).when(productRepository).findByName(productName);
+        
+        // Act
+        productService.incrementStock(productName, increment);
+        
+        // Assert
+        assertEquals(initialStock + increment, product.getStock(), 
+            ""El stock debería incrementarse correctamente"");
+        verify(productRepository).findByName(productName);
+        verify(productRepository).save(product);
+    }
+    
+    @Test
+    void incrementStock_NegativeIncrement_ShouldThrowException() {
+        // Arrange
+        String productName = ""Camiseta Azul"";
+        int increment = -5;
+        ProductService productService = new ProductService(productRepository);
+        
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.incrementStock(productName, increment),
+            ""Debería lanzar IllegalArgumentException""
+        );
+        
+        assertEquals(""El incremento no puede ser negativo"", exception.getMessage());
+        verify(productRepository, never()).findByName(anyString());
+        verify(productRepository, never()).save(any(Product.class));
+    }
+    
+    @Test
+    void incrementStock_ProductNotFound_ShouldThrowException() {
+        // Arrange
+        String productName = ""Producto Inexistente"";
+        int increment = 5;
+        ProductService productService = new ProductService(productRepository);
+        doReturn(null).when(productRepository).findByName(productName);
+        
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -&gt; productService.incrementStock(productName, increment),
+            ""Debería lanzar IllegalArgumentException""
+        );
+        
+        assertEquals(""Producto no encontrado"", exception.getMessage());
+        verify(productRepository).findByName(productName);
+        verify(productRepository, never()).save(any(Product.class));
+    }
+}</code></pre>
+</div>
+<div class=""service-code"">
+<h4>ProductService (Incompleto para fase roja)</h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""service-code""><code class=""java"">package com.store.domain.service;
+
+import com.store.domain.port.ProductRepository;
+import com.store.domain.model.Product;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository){
+        this.productRepository = productRepository;
+    }
+
+    // Método a implementar (actualmente no existe)
+    public void incrementStock(String productName, int increment) {
+        throw new UnsupportedOperationException(""Not implemented yet"");
+    }
+
+    // Métodos existentes...
+    public void saveProduct(Product product) {
+        if (product.getStock() &lt; 0){
+            throw new IllegalArgumentException(""El stock no debe ser negativo."");
+        }
+        productRepository.save(product);
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel){
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        saveProduct(product);
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel){
+        if (minimumStockLevel &lt;= 0){
+            throw new IllegalArgumentException(""El nivel mínimo debe ser mayor a cero."");
+        }
+    }
+}</code></pre>
+</div>
+<div class=""repository-interface"">
+<h4>Interfaz ProductRepository (Ampliada)</h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""repository-code""><code class=""java"">package com.store.domain.port;
+
+import com.store.domain.model.Product;
+
+public interface ProductRepository {
+    void save(Product product);
+    Product findByName(String name);
+}</code></pre>
+</div>
+</section>
+<section class=""mockito-explanation"">
+<table>
+<tbody>
+<tr>
+<th> </th>
+<th> </th>
+<th> </th>
+</tr>
+<tr>
+<td> </td>
+<td> </td>
+<td> </td>
+</tr>
+<tr>
+<td> </td>
+<td> </td>
+<td> </td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+<p>
+<script>
+function copyCode(elementId) {
+    const codeElement = document.getElementById(elementId);
+    const range = document.createRange();
+    range.selectNode(codeElement);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    window.getSelection().removeAllRanges();
+    
+    // Feedback visual
+    const button = event.target;
+    button.textContent = '¡Copiado!';
+    setTimeout(() => {
+        button.textContent = 'Copiar';
+    }, 2000);
+}
+</script>
+</p>"
+140|Práctica|TDD para bugs|"<h1>Escenario: Bug en la Validación de Stock Negativo</h1>
+<p>Supongamos que el área de QA reporta un bug: el sistema permite guardar productos con <strong>stock negativo</strong>, lo que genera inconsistencias en el inventario. Aplicaremos TDD para resolverlo.</p>
+<h2>Clases Involucradas</h2>
+<pre><code>
+// Product.java
+public class Product {
+    private String id;
+    private String name;
+    private int stock;
+
+    // Constructor, getters y setters
+}
+
+// ProductRepository.java (Interfaz)
+public interface ProductRepository {
+    void save(Product product);
+}
+
+// ProductService.java
+public class ProductService {
+    private ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public void saveProduct(Product product) {
+        productRepository.save(product); // Bug: No valida stock negativo
+    }
+}
+    </code></pre>
+<h2>Paso 1: Reporte del Bug por QA</h2>
+<p>El área de QA identifica que un producto con stock negativo se guarda sin errores:</p>
+<pre><code>
+// Prueba manual de QA
+Product product = new Product(""1"", ""Camiseta"", -10); // Stock negativo
+productService.saveProduct(product); // Se guarda sin validación → BUG
+    </code></pre>
+<h2>Paso 2: Escribir una Prueba que Falla (Fase Red)</h2>
+<p>El desarrollador escribe una prueba unitaria que reproduce el bug:</p>
+<pre><code>
+// ProductServiceTest.java
+@Test
+void whenSaveProductWithNegativeStock_thenThrowException() {
+    // Configuración
+    ProductRepository mockRepository = Mockito.mock(ProductRepository.class);
+    ProductService productService = new ProductService(mockRepository);
+    Product invalidProduct = new Product(""1"", ""Camiseta"", -10); // Stock negativo
+
+    // Ejecutar y Verificar
+    assertThrows(IllegalArgumentException.class, () -&gt; {
+        productService.saveProduct(invalidProduct); // Debe lanzar excepción
+    });
+
+    // Verificar que NO se llamó a save (opcional)
+    verify(mockRepository, never()).save(any());
+}
+    </code></pre>
+<p>Resultado: La prueba <strong>falla</strong> porque el sistema permite guardar el producto sin validación.</p>
+<h2>Paso 3: Implementar la Corrección (Fase Green)</h2>
+<p>El desarrollador modifica el método <code>saveProduct</code> para validar el stock:</p>
+<pre><code>
+// ProductService.java (corregido)
+public void saveProduct(Product product) {
+    if (product.getStock() &lt; 0) {
+        throw new IllegalArgumentException(""El stock no puede ser negativo"");
+    }
+    productRepository.save(product);
+}
+    </code></pre>
+<p>Resultado: La prueba <strong>pasa</strong> porque ahora se valida el stock.</p>
+<h2>Paso 4: Refactorizar (Opcional)</h2>
+<p>Mejorar la claridad del código sin cambiar su comportamiento:</p>
+<pre><code>
+// ProductService.java (refactorizado)
+public void saveProduct(Product product) {
+    validateStock(product.getStock());
+    productRepository.save(product);
+}
+
+private void validateStock(int stock) {
+    if (stock &lt; 0) {
+        throw new IllegalArgumentException(""El stock no puede ser negativo"");
+    }
+}
+    </code></pre>
+<h2>Paso 5: Validación por QA</h2>
+<p>El área de QA ejecuta nuevamente la prueba manual y confirma que el bug está resuelto:</p>
+<pre><code>
+Product product = new Product(""1"", ""Camiseta"", -10);
+productService.saveProduct(product); // Ahora lanza IllegalArgumentException ✅
+    </code></pre>
+<h2>Conclusión</h2>
+<p>Gracias a TDD:</p>
+<ul>
+<li>El bug se reprodujo con una prueba unitaria <strong>(Red)</strong>.</li>
+<li>Se implementó la validación de stock <strong>(Green)</strong>.</li>
+<li>Se mejoró la legibilidad del código <strong>(Refactor)</strong>.</li>
+<li>QA verificó que el problema fue resuelto.</li>
+</ul>
+<p>Este flujo garantiza que el bug no vuelva a aparecer en el futuro, ya que la prueba unitaria actuará como un ""guardian"" del código.</p>"
+587|Práctica|Nuevo Requerimiento. Fase Verde|"<div class=""tdd-implementation"">
+<h2>Implementación TDD para Incrementar Stock</h2>
+<section class=""acceptance-criteria"">
+<h3>Criterio de Aceptación</h3>
+<p><strong>El sistema debe permitir incrementar el stock de un producto existente</strong></p>
+</section>
+<section class=""tdd-phase green-phase"">
+<h3>Fase Verde: Implementación que pasa las pruebas</h3>
+<div class=""service-code"">
+<h4>ProductService (Implementación completa)</h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""green-service-code""><code class=""java"">package com.store.domain.service;
+
+import com.store.domain.port.ProductRepository;
+import com.store.domain.model.Product;
+
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository){
+        this.productRepository = productRepository;
+    }
+
+    public void incrementStock(String productName, int increment) {
+        // Validar que el incremento no sea negativo
+        if (increment &lt; 0) {
+            throw new IllegalArgumentException(""El incremento no puede ser negativo"");
+        }
+        
+        // Buscar el producto
+        Product product = productRepository.findByName(productName);
+        if (product == null) {
+            throw new IllegalArgumentException(""Producto no encontrado"");
+        }
+        
+        // Incrementar el stock y guardar
+        product.setStock(product.getStock() + increment);
+        productRepository.save(product);
+    }
+
+    // Métodos existentes...
+    public void saveProduct(Product product) {
+        if (product.getStock() &lt; 0){
+            throw new IllegalArgumentException(""El stock no debe ser negativo."");
+        }
+        productRepository.save(product);
+    }
+
+    public void setMinimumStockLevel(Product product, int minimumStockLevel){
+        validateMinimumStockLevel(minimumStockLevel);
+        product.setMinimumStockLevel(minimumStockLevel);
+        saveProduct(product);
+    }
+
+    private void validateMinimumStockLevel(int minimumStockLevel){
+        if (minimumStockLevel &lt;= 0){
+            throw new IllegalArgumentException(""El nivel mínimo debe ser mayor a cero."");
+        }
+    }
+}</code></pre>
+</div>
+<div class=""verification"">
+<h4>Verificación de la fase verde</h4>
+<ul>
+<li>✅ Todas las pruebas unitarias pasan correctamente</li>
+<li>✅ Se implementaron las validaciones requeridas</li>
+<li>✅ El flujo de incremento de stock funciona según lo esperado</li>
+<li>✅ Se mantiene la coherencia con el diseño del dominio</li>
+</ul>
+</div>
+</section>
+<section class=""next-steps"">
+<h3>Próximos pasos: Fase Refactor (Amarilla)</h3>
+<p>Ahora que tenemos las pruebas pasando, podemos proceder a:</p>
+<ol>
+<li>Revisar posibles duplicaciones de código</li>
+<li>Mejorar la legibilidad del código</li>
+<li>Optimizar las interacciones con el repositorio</li>
+<li>Verificar posibles mejoras en el diseño</li>
+</ol>
+</section>
+</div>
+<script>
+  function copyCode(elementId) {
+    const codeElement = document.getElementById(elementId);
+    const range = document.createRange();
+    range.selectNode(codeElement);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    window.getSelection().removeAllRanges();
+
+    // Feedback visual
+    const button = event.target;
+    button.textContent = '¡Copiado!';
+    setTimeout(() => {
+      button.textContent = 'Copiar';
+    }, 2000);
+  }
+</script>"
+151|Práctica|Patrones de pruebas|"<div class=""test-examples"">
+<h2>Pruebas Unitarias en Fase Roja (TDD) con Diferentes Patrones</h2>
+<section class=""test-cases"">
+<h3>1. Prueba con Mock básico (when-thenReturn)</h3>
+<pre><code class=""java"">@Test
+void whenProductStockBelowMinimum_ShouldTriggerAlert() {
+    // Arrange
+    ProductRepository mockRepo = mock(ProductRepository.class);
+    StockAlertNotifier mockNotifier = mock(StockAlertNotifier.class);
+    ProductService service = new ProductService(mockRepo, mockNotifier);
+    
+    Product testProduct = new Product(""Camiseta"", 5, 10); // stock 5, mínimo 10
+    
+    // Configurar mock con when-thenReturn
+    when(mockRepo.findByName(""Camiseta"")).thenReturn(testProduct);
+    
+    // Act
+    service.checkStockLevel(""Camiseta"");
+    
+    // Assert
+    verify(mockNotifier).sendAlert(testProduct);
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>2. Prueba con Mock y Stub</h3>
+<pre><code class=""java"">@Test
+void whenReplenishingStock_ShouldUpdateCorrectly() {
+    // Arrange
+    ProductRepository stubRepo = mock(ProductRepository.class);
+    SupplierService mockSupplier = mock(SupplierService.class);
+    InventoryService service = new InventoryService(stubRepo, mockSupplier);
+    
+    Product testProduct = new Product(""Zapatos"", 3, 10);
+    
+    // Configurar stub
+    when(stubRepo.findById(""prod-123"")).thenReturn(testProduct);
+    when(stubRepo.update(any(Product.class))).thenReturn(true);
+    
+    // Configurar mock
+    when(mockSupplier.orderProduct(""Zapatos"", 10)).thenReturn(true);
+    
+    // Act
+    boolean result = service.replenishStock(""prod-123"");
+    
+    // Assert
+    assertTrue(result);
+    verify(stubRepo).update(argThat(p -&gt; p.getStock() == 13));
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>3. Prueba con Argument Matchers</h3>
+<pre><code class=""java"">@Test
+void whenSavingProduct_ShouldValidateAllFields() {
+    // Arrange
+    ProductRepository mockRepo = mock(ProductRepository.class);
+    ProductValidator mockValidator = mock(ProductValidator.class);
+    ProductService service = new ProductService(mockRepo, mockValidator);
+    
+    // Configurar con argument matchers
+    when(mockValidator.isValid(anyString(), anyInt(), anyInt()))
+        .thenReturn(true);
+    
+    // Act
+    service.createProduct(""Pantalón"", 50, 10);
+    
+    // Assert
+    verify(mockRepo).save(argThat(p -&gt; 
+        p.getName().equals(""Pantalón"") &amp;&amp; 
+        p.getStock() == 50 &amp;&amp;
+        p.getMinimumStockLevel() == 10
+    ));
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>4. Prueba con doThrow (para excepciones)</h3>
+<pre><code class=""java"">@Test
+void whenRepositoryFails_ShouldThrowInventoryException() {
+    // Arrange
+    ProductRepository mockRepo = mock(ProductRepository.class);
+    ProductService service = new ProductService(mockRepo);
+    
+    // Configurar con doThrow
+    doThrow(new DatabaseException(""Connection failed""))
+        .when(mockRepo).save(any(Product.class));
+    
+    // Act &amp; Assert
+    assertThrows(InventoryException.class, () -&gt; {
+        service.createProduct(""Bufanda"", 20, 5);
+    });
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>5. Prueba con doReturn-when</h3>
+<pre><code class=""java"">@Test
+void whenProductNotFound_ShouldReturnNull() {
+    // Arrange
+    ProductRepository mockRepo = mock(ProductRepository.class);
+    ProductService service = new ProductService(mockRepo);
+    
+    // Configurar con doReturn-when
+    doReturn(null).when(mockRepo).findByName(""Producto Inexistente"");
+    
+    // Act
+    Product result = service.getProductInfo(""Producto Inexistente"");
+    
+    // Assert
+    assertNull(result);
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>6. Prueba con BDD (given-will-when-then)</h3>
+<pre><code class=""java"">@Test
+void whenCheckingStockLevel_ShouldReturnCorrectStatus() {
+    // Arrange
+    ProductRepository mockRepo = mock(ProductRepository.class);
+    StockService service = new StockService(mockRepo);
+    
+    Product testProduct = new Product(""Gorra"", 8, 10);
+    
+    // Configuración BDD
+    given(mockRepo.findByName(""Gorra"")).willReturn(testProduct);
+    
+    // Act
+    StockStatus status = service.checkStockStatus(""Gorra"");
+    
+    // Assert
+    then(mockRepo).should().findByName(""Gorra"");
+    assertEquals(StockStatus.LOW, status);
+}</code></pre>
+</section>
+<section class=""test-cases"">
+<h3>7. Prueba con Spy</h3>
+<pre><code class=""java"">@Test
+void whenUpdatingProduct_ShouldLogTheChange() {
+    // Arrange
+    ProductRepository realRepo = new InMemoryProductRepository();
+    ProductRepository spyRepo = spy(realRepo);
+    AuditLogger mockLogger = mock(AuditLogger.class);
+    ProductService service = new ProductService(spyRepo, mockLogger);
+    
+    Product testProduct = new Product(""Cinturón"", 15, 5);
+    realRepo.save(testProduct);
+    
+    // Configurar spy
+    doNothing().when(spyRepo).update(any(Product.class));
+    
+    // Act
+    service.updateProductStock(""Cinturón"", 20);
+    
+    // Assert
+    verify(mockLogger).logChange(eq(""Cinturón""), anyString());
+    verify(spyRepo).update(argThat(p -&gt; p.getStock() == 20));
+}</code></pre>
+</section>
+</div>"
+8|Conceptos|¿Que es TDD?|"<h1>TDD: Beneficios, Necesidad y Ciclo Red-Green-Refactor</h1>
+<h2>¿Por qué conviene utilizar TDD?</h2>
+<p>El <strong>Desarrollo Guiado por Pruebas (TDD)</strong> es una metodología que ofrece múltiples beneficios:</p>
+<ul>
+<li><strong>Mejora la calidad del código</strong>: Al escribir pruebas antes del código, se asegura que el código cumpla con los requisitos y funcione correctamente.</li>
+<li><strong>Facilita el mantenimiento</strong>: Las pruebas actúan como una red de seguridad que permite refactorizar el código con confianza, evitando regresiones.</li>
+<li><strong>Fomenta el diseño modular</strong>: TDD obliga a pensar en interfaces claras y componentes desacoplados, lo que resulta en un diseño más limpio y mantenible.</li>
+<li><strong>Documentación viva</strong>: Las pruebas sirven como documentación del comportamiento esperado del sistema, lo que facilita la comprensión del código.</li>
+<li><strong>Reduce errores</strong>: Al detectar problemas desde el inicio, se minimizan los errores que podrían surgir en etapas posteriores del desarrollo.</li>
+</ul>
+<h2>¿Por qué es necesario hacer pruebas?</h2>
+<p>Las pruebas son esenciales en el desarrollo de software por las siguientes razones:</p>
+<ul>
+<li><strong>Verificación de funcionalidad</strong>: Aseguran que el código cumpla con los requisitos y funcione como se espera.</li>
+<li><strong>Detección temprana de errores</strong>: Permiten identificar y corregir problemas antes de que lleguen a producción.</li>
+<li><strong>Confianza en el código</strong>: Proporcionan seguridad al realizar cambios, ya que las pruebas validan que el comportamiento no se vea afectado.</li>
+<li><strong>Mejora la colaboración</strong>: Las pruebas facilitan la integración de código en equipos, ya que garantizan que los cambios no rompan funcionalidades existentes.</li>
+<li><strong>Cumplimiento de estándares</strong>: En muchos proyectos, las pruebas son un requisito para garantizar la calidad del software.</li>
+</ul>
+<h2>El Ciclo Red-Green-Refactor</h2>
+<p>El ciclo <strong>Red-Green-Refactor</strong> es el núcleo de TDD y consta de tres etapas:</p>
+<ol>
+<li><strong>Red (Rojo)</strong>:
+<ul>
+<li>Escribir una prueba que falle. Esta prueba define el comportamiento deseado del código que aún no existe.</li>
+<li>El objetivo es asegurarse de que la prueba realmente verifica el comportamiento esperado y que el código actual no lo cumple.</li>
+</ul>
+</li>
+<li><strong>Green (Verde)</strong>:
+<ul>
+<li>Escribir el código mínimo necesario para que la prueba pase. No es necesario que el código sea perfecto, solo debe cumplir con la prueba.</li>
+<li>El objetivo es obtener una implementación funcional que cumpla con los requisitos definidos por la prueba.</li>
+</ul>
+</li>
+<li><strong>Refactor (Refactorizar)</strong>:
+<ul>
+<li>Mejorar el código sin cambiar su comportamiento. Esto incluye eliminar duplicación, mejorar la legibilidad y optimizar el rendimiento.</li>
+<li>El objetivo es mantener el código limpio y mantenible, asegurando que las pruebas sigan pasando.</li>
+</ul>
+</li>
+</ol>
+<h2>¿Por qué es necesario que la prueba falle primero?</h2>
+<p>Es crucial que la prueba falle inicialmente por las siguientes razones:</p>
+<ul>
+<li><strong>Validar la prueba</strong>: Si la prueba pasa sin escribir el código, puede que la prueba no esté verificando lo que se espera o que el comportamiento ya esté implementado por error.</li>
+<li><strong>Definir el comportamiento esperado</strong>: La prueba fallida actúa como una especificación clara de lo que el código debe hacer.</li>
+<li><strong>Evitar falsos positivos</strong>: Asegura que la prueba realmente detecta problemas y no pasa por coincidencia o por un error en su implementación.</li>
+<li><strong>Confirmar el progreso</strong>: Verificar que la prueba pasa después de escribir el código confirma que el problema se ha resuelto correctamente.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>TDD es una metodología poderosa que mejora la calidad del software, facilita el mantenimiento y fomenta un diseño modular. El ciclo <strong>Red-Green-Refactor</strong> es fundamental para asegurar que el código cumpla con los requisitos y se mantenga limpio. Hacer que la prueba falle primero es esencial para validar su efectividad y garantizar que el código implementado resuelva el problema correctamente.</p>"
+12|Conceptos|Pruebas unitarias|"<h1>Pruebas Unitarias</h1>
+<h2>Mejores Prácticas en Pruebas Unitarias</h2>
+<h3>1. Nombrado de la Prueba</h3>
+<p>El nombre de la prueba debe ser descriptivo y seguir un patrón que indique qué se está probando y cuál es el resultado esperado. Un formato común es:</p>
+<pre><code>[NombreDelMétodo]_[CondiciónDePrueba]_[ResultadoEsperado]</code></pre>
+<h3>2. Estructura de la Prueba: Arrange-Act-Assert</h3>
+<ul>
+<li><strong>Arrange</strong>: Preparar el entorno de prueba (objetos, datos de entrada, etc.).</li>
+<li><strong>Act</strong>: Ejecutar el método o funcionalidad que se está probando.</li>
+<li><strong>Assert</strong>: Verificar que el resultado obtenido es el esperado.</li>
+</ul>
+<h3>3. Principios FIRST</h3>
+<ul>
+<li><strong>Fast</strong>: Las pruebas deben ejecutarse rápidamente.</li>
+<li><strong>Independent</strong>: Las pruebas no deben depender de otras pruebas.</li>
+<li><strong>Repeatable</strong>: Las pruebas deben producir el mismo resultado en cualquier entorno.</li>
+<li><strong>Self-Validating</strong>: Las pruebas deben determinar automáticamente si pasan o fallan.</li>
+<li><strong>Timely</strong>: Las pruebas deben escribirse antes o durante el desarrollo del código.</li>
+</ul>
+<h3>4. Un ASSERT por Prueba</h3>
+<p>Cada prueba debe verificar una única condición. Esto hace que las pruebas sean más claras y fáciles de mantener.</p>
+<h3>5. Scope de la Prueba</h3>
+<p>Las pruebas unitarias deben probar solo métodos públicos, ya que los métodos privados son detalles de implementación que no deben exponerse directamente.</p>
+<h2>Ejemplo en Java con JUnit</h2>
+<h3>Código del Servicio de Descuentos</h3>
+<pre><code>public class DiscountService {
+    public double applyDiscount(double price, double percentage) {
+        if (price &lt;= 0 || percentage &lt; 0) {
+            throw new IllegalArgumentException(""Price and percentage must be positive."");
+        }
+        return price * (1 - percentage / 100);
+    }
+}</code></pre>
+<h3>Prueba Unitaria con Mejores Prácticas</h3>
+<pre><code>import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class DiscountServiceTest {
+
+    @Test
+    void applyDiscount_ValidPriceAndPercentage_ReturnsDiscountedPrice() {
+        // Arrange
+        DiscountService discountService = new DiscountService();
+        double price = 100;
+        double percentage = 10;
+
+        // Act
+        double discountedPrice = discountService.applyDiscount(price, percentage);
+
+        // Assert
+        assertEquals(90, discountedPrice, 0.01, ""The discounted price should be 90."");
+    }
+
+    @Test
+    void applyDiscount_ZeroPrice_ThrowsIllegalArgumentException() {
+        // Arrange
+        DiscountService discountService = new DiscountService();
+        double price = 0;
+        double percentage = 10;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -&gt; {
+            discountService.applyDiscount(price, percentage);
+        });
+
+        assertEquals(""Price and percentage must be positive."", exception.getMessage());
+    }
+
+    @Test
+    void applyDiscount_NegativePercentage_ThrowsIllegalArgumentException() {
+        // Arrange
+        DiscountService discountService = new DiscountService();
+        double price = 100;
+        double percentage = -10;
+
+        // Act &amp; Assert
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -&gt; {
+            discountService.applyDiscount(price, percentage);
+        });
+
+        assertEquals(""Price and percentage must be positive."", exception.getMessage());
+    }
+}</code></pre>
+<h2>Explicación del Código de Prueba</h2>
+<h3>1. Nombrado de la Prueba</h3>
+<ul>
+<li><code>applyDiscount_ValidPriceAndPercentage_ReturnsDiscountedPrice</code>: Prueba que el método <code>applyDiscount</code> devuelve el precio correcto con un descuento válido.</li>
+<li><code>applyDiscount_ZeroPrice_ThrowsIllegalArgumentException</code>: Prueba que el método lanza una excepción cuando el precio es cero.</li>
+<li><code>applyDiscount_NegativePercentage_ThrowsIllegalArgumentException</code>: Prueba que el método lanza una excepción cuando el porcentaje es negativo.</li>
+</ul>
+<h3>2. Estructura Arrange-Act-Assert</h3>
+<ul>
+<li><strong>Arrange</strong>: Se preparan los datos de entrada y se instancia el objeto <code>DiscountService</code>.</li>
+<li><strong>Act</strong>: Se ejecuta el método <code>applyDiscount</code>.</li>
+<li><strong>Assert</strong>: Se verifica el resultado esperado (ya sea un valor o una excepción).</li>
+</ul>
+<h3>3. Principios FIRST</h3>
+<ul>
+<li><strong>Fast</strong>: Las pruebas se ejecutan rápidamente, ya que no dependen de recursos externos.</li>
+<li><strong>Independent</strong>: Cada prueba es independiente y no depende del resultado de otras pruebas.</li>
+<li><strong>Repeatable</strong>: Las pruebas producen el mismo resultado en cualquier entorno.</li>
+<li><strong>Self-Validating</strong>: Las pruebas determinan automáticamente si pasan o fallan mediante aserciones.</li>
+<li><strong>Timely</strong>: Las pruebas se escriben junto con el código que están probando.</li>
+</ul>
+<h3>4. Un ASSERT por Prueba</h3>
+<p>Cada prueba tiene un único <code>assert</code> para verificar una condición específica. Esto hace que las pruebas sean más claras y fáciles de mantener.</p>
+<h3>5. Scope de la Prueba</h3>
+<p>Las pruebas solo verifican métodos públicos (<code>applyDiscount</code>). No se prueban métodos privados, ya que son detalles de implementación.</p>
+<h2>Conclusión</h2>
+<p>Este ejemplo en Java con JUnit muestra cómo aplicar las mejores prácticas en pruebas unitarias:</p>
+<ol>
+<li><strong>Nombrado descriptivo</strong>: Los nombres de las pruebas indican claramente qué se está probando.</li>
+<li><strong>Estructura AAA</strong>: Las pruebas siguen el patrón Arrange-Act-Assert.</li>
+<li><strong>Principios FIRST</strong>: Las pruebas son rápidas, independientes, repetibles, autovalidables y oportunas.</li>
+<li><strong>Un ASSERT por prueba</strong>: Cada prueba verifica una única condición.</li>
+<li><strong>Scope de la prueba</strong>: Solo se prueban métodos públicos.</li>
+</ol>
+<p>Estas prácticas garantizan que las pruebas sean claras, mantenibles y confiables, lo que es esencial para un desarrollo de software robusto y de alta calidad.</p>"
+13|Conceptos|HAR|"<p class=""p1""><span class=""s1"">Aquí tienes la misma respuesta, pero con la prueba en </span><span class=""s2"">Java</span><span class=""s1""> usando </span><span class=""s2"">JUnit y HttpClient</span><span class=""s1"">.</span></p>
+<p class=""p1""><span class=""s1"">🛒 Caso de Uso: Problema con la Pasarela de Pago</span></p>
+<p class=""p2""></p>
+<p class=""p3""><span class=""s3"">Escenario</span></p>
+<p class=""p2""></p>
+<p class=""p4""><span class=""s2"">Un usuario intenta realizar una compra en un e-commerce, pero después de ingresar sus datos de pago, la página queda en estado de “cargando” sin completar la transacción. El equipo sospecha que hay un problema en la comunicación entre el frontend y la pasarela de pago.</span></p>
+<p class=""p1""><span class=""s1"">🔍 Prueba Usando HAR</span></p>
+<p class=""p2""></p>
+<p class=""p3""><span class=""s3"">1️⃣ Captura del Archivo HAR</span></p>
+<p class=""p2""></p>
+<p class=""p4""><span class=""s2"">Para analizar el problema, un tester o desarrollador debe capturar el tráfico de red desde el navegador:</span></p>
+<p class=""p5""><span class=""s2"">1. Abrir la tienda en línea en </span><span class=""s4"">Google Chrome</span><span class=""s2""> o </span><span class=""s4"">Firefox</span><span class=""s2"">.</span></p>
+<p class=""p5""><span class=""s2"">2. Ir a </span><span class=""s4"">Herramientas para desarrolladores</span><span class=""s2""> (</span><span class=""s5"">F12</span><span class=""s2""> o </span><span class=""s5"">Ctrl + Shift + I</span><span class=""s2"">).</span></p>
+<p class=""p5""><span class=""s2"">3. Ir a la pestaña </span><span class=""s4"">Red (Network)</span><span class=""s2"">.</span></p>
+<p class=""p5""><span class=""s2"">4. Habilitar </span><span class=""s4"">Preservar Registro (Preserve log)</span><span class=""s2""> para registrar todas las solicitudes.</span></p>
+<p class=""p5""><span class=""s2"">5. Realizar la compra normalmente hasta que falle.</span></p>
+<p class=""p5""><span class=""s2"">6. Guardar el registro como </span><span class=""s4"">archivo HAR</span><span class=""s2""> (</span><span class=""s5"">Export HAR</span><span class=""s2"">).</span></p>
+<p class=""p1""><span class=""s1"">2️⃣ Análisis del Archivo HAR</span></p>
+<p class=""p2""></p>
+<p class=""p3""><span class=""s2"">El archivo HAR contiene información clave como:</span></p>
+<p class=""p4""><span class=""s2"">• </span><span class=""s3"">Tiempo de carga</span><span class=""s2""> de cada solicitud.</span></p>
+<p class=""p4""><span class=""s2"">• </span><span class=""s3"">Códigos de estado HTTP</span><span class=""s2""> (200, 400, 500, etc.).</span></p>
+<p class=""p4""><span class=""s2"">• </span><span class=""s3"">Cuerpo de las respuestas</span><span class=""s2"">.</span></p>
+<p class=""p4""><span class=""s2"">• </span><span class=""s3"">Headers de la petición</span><span class=""s2"">.</span></p>
+<p class=""p4""></p>
+<p>POST /transaction HTTP/1.1<br>Host: api.pagos.com<br>Authorization: Bearer TOKEN_INVALIDO<br>Content-Type: application/json<br>User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36<br>Content-Length: 120</p>
+<p>{<br>    ""monto"": 100.00,<br>    ""moneda"": ""USD"",<br>    ""tarjeta"": ""4111111111111111"",<br>    ""expiracion"": ""12/25"",<br>    ""cvv"": ""123""<br>}</p>
+<p class=""p2""></p>
+<p class=""p3""><span class=""s2"">Al analizar el HAR, se descubre que la solicitud a </span><span class=""s4"">https://api.pagos.com/transaction</span><span class=""s2""> retorna un </span><span class=""s3"">error 403 (Forbidden)</span><span class=""s2"">debido a un token de autenticación inválido.</span></p>
+<p>HTTP/1.1 403 Forbidden<br>Date: Mon, 17 Feb 2025 12:34:56 GMT<br>Server: nginx/1.21.3<br>Content-Type: application/json<br>Content-Length: 78</p>
+<p>{<br>    ""error"": ""Acceso denegado"",<br>    ""mensaje"": ""El token de autenticación es inválido.""<br>}</p>
+<p class=""p3""></p>
+<p class=""p1""><span class=""s1"">3️⃣ Creación de una Prueba Automatizada en Java (JUnit + HttpClient)</span></p>
+<p class=""p2""></p>
+<p class=""p3""><span class=""s2"">Para validar que la pasarela de pago está funcionando correctamente, podemos escribir una prueba en </span><span class=""s3"">Java</span><span class=""s2""> con </span><span class=""s3"">JUnit 5 y HttpClient</span><span class=""s2"">:</span></p>
+<pre><code>import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Test;
+
+public class PasarelaPagoTest {
+
+    @Test
+    void testTransaccionExitosa() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+
+        String jsonData = """"""
+                {
+                    ""monto"": 100.00,
+                    ""moneda"": ""USD"",
+                    ""tarjeta"": ""4111111111111111"",
+                    ""expiracion"": ""12/25"",
+                    ""cvv"": ""123""
+                }
+                """""";
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(""https://api.pagos.com/transaction""))
+                .header(""Authorization"", ""Bearer TOKEN_VALIDO"")
+                .header(""Content-Type"", ""application/json"")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonData))
+                .build();
+
+        HttpResponse&lt;String&gt; response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode(), ""La transacción no fue exitosa."");
+    }
+}</code><br><br>Petición HTTP Correcta</pre>
+<p>POST /transaction HTTP/1.1<br>Host: api.pagos.com<br>Authorization: Bearer TOKEN_VALIDO<br>Content-Type: application/json<br>User-Agent: Java-HttpClient/11.0.17<br>Content-Length: 120</p>
+<p>{<br>    ""monto"": 100.00,<br>    ""moneda"": ""USD"",<br>    ""tarjeta"": ""4111111111111111"",<br>    ""expiracion"": ""12/25"",<br>    ""cvv"": ""123""<br>}</p>
+<p>Respuesta Esperada</p>
+<p>HTTP/1.1 200 OK<br>Date: Mon, 17 Feb 2025 12:35:10 GMT<br>Server: nginx/1.21.3<br>Content-Type: application/json<br>Content-Length: 98</p>
+<p>{<br>    ""transaccion_id"": ""TX123456789"",<br>    ""estado"": ""aprobado"",<br>    ""monto"": 100.00,<br>    ""moneda"": ""USD""<br>}</p>
+<p></p>
+<p class=""p1""><span class=""s1"">✅ Beneficios del Uso de HAR en la Prueba</span></p>
+<p class=""p2""><span class=""s2"">• </span><span class=""s3"">Diagnóstico Rápido:</span><span class=""s2""> Se identifica el problema en la autenticación sin revisar logs del servidor.</span></p>
+<p class=""p2""><span class=""s2"">• </span><span class=""s3"">Automatización:</span><span class=""s2""> Se puede validar la integración con la pasarela en </span><span class=""s3"">pruebas automatizadas</span><span class=""s2"">.</span></p>
+<p class=""p2""><span class=""s2"">• </span><span class=""s3"">Reproducibilidad:</span><span class=""s2""> El archivo HAR permite compartir el problema con otros equipos.</span></p>
+<p class=""p1""><span class=""s1"">Este ejemplo demuestra cómo un </span><span class=""s2"">archivo HAR</span><span class=""s1""> puede ser una herramienta clave en </span><span class=""s2"">pruebas de servicios en retail</span><span class=""s1"">, ayudando a depurar problemas en la </span><span class=""s2"">integración de pagos en línea</span><span class=""s1"">.</span></p>"
+110|Conceptos|Métricas|"<h1>Métricas comunes en Sonar relacionadas con SOLID</h1>
+<p>SonarQube es una herramienta que ayuda a medir la calidad del código. Aquí te presentamos las métricas más comunes que están relacionadas con los principios SOLID:</p>
+<h2>1. Principio de Responsabilidad Única (SRP)</h2>
+<ul>
+<li><strong>Métrica:</strong> Complejidad Ciclomática (Cyclomatic Complexity).</li>
+<li><strong>Descripción:</strong> Mide la cantidad de caminos independientes en un método. Un valor alto puede indicar que una clase o método tiene demasiadas responsabilidades.</li>
+<li><strong>Relación con SOLID:</strong> Ayuda a identificar métodos o clases que violan el principio de responsabilidad única.</li>
+</ul>
+<h2>2. Principio de Abierto/Cerrado (OCP)</h2>
+<ul>
+<li><strong>Métrica:</strong> Número de violaciones de código duplicado (Duplicated Lines).</li>
+<li><strong>Descripción:</strong> Mide la cantidad de líneas de código duplicadas. Un valor alto puede indicar que el código no está diseñado para ser extendido sin modificación.</li>
+<li><strong>Relación con SOLID:</strong> El código duplicado sugiere que el principio de abierto/cerrado no se está siguiendo adecuadamente.</li>
+</ul>
+<h2>3. Principio de Sustitución de Liskov (LSP)</h2>
+<ul>
+<li><strong>Métrica:</strong> Número de violaciones de herencia (Inheritance Depth).</li>
+<li><strong>Descripción:</strong> Mide la profundidad de la jerarquía de herencia. Una jerarquía muy profunda puede indicar problemas con el principio de sustitución de Liskov.</li>
+<li><strong>Relación con SOLID:</strong> Ayuda a identificar clases que no pueden ser sustituidas por sus subclases sin alterar el comportamiento del programa.</li>
+</ul>
+<h2>4. Principio de Segregación de Interfaces (ISP)</h2>
+<ul>
+<li><strong>Métrica:</strong> Número de métodos por interfaz (Methods per Interface).</li>
+<li><strong>Descripción:</strong> Mide la cantidad de métodos definidos en una interfaz. Un número alto puede indicar que la interfaz no está segregada adecuadamente.</li>
+<li><strong>Relación con SOLID:</strong> Ayuda a identificar interfaces que violan el principio de segregación de interfaces.</li>
+</ul>
+<h2>5. Principio de Inversión de Dependencias (DIP)</h2>
+<ul>
+<li><strong>Métrica:</strong> Acoplamiento entre clases (Coupling Between Objects).</li>
+<li><strong>Descripción:</strong> Mide el grado de dependencia entre clases. Un valor alto puede indicar que las clases no están siguiendo el principio de inversión de dependencias.</li>
+<li><strong>Relación con SOLID:</strong> Ayuda a identificar clases que dependen de implementaciones concretas en lugar de abstracciones.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Estas métricas son útiles para evaluar cómo se están aplicando los principios SOLID en tu código. Monitorearlas en SonarQube te ayudará a mantener un diseño de software limpio, modular y fácil de mantener.</p>"
+11|Conceptos|SOLID|"<h1>Relación entre TDD, Diseño de Software y SOLID</h1>
+<p>El <strong>Test-Driven Development (TDD)</strong> no solo es una metodología para escribir pruebas, sino también una herramienta que influye directamente en el <strong>diseño de software</strong>. Además, está estrechamente relacionado con los principios <strong>SOLID</strong>, que son fundamentales para crear software mantenible y escalable.</p>
+<h2>TDD y Diseño de Software</h2>
+<p>TDD promueve un diseño de software más limpio y modular debido a su enfoque iterativo:</p>
+<ul>
+<li><strong>Pruebas Primero</strong>: Al escribir pruebas antes del código, te obliga a pensar en el diseño  y en cómo se utilizará el código.</li>
+<li><strong>Refactorización Continua</strong>: La fase de refactorización en TDD permite mejorar el diseño del código sin cambiar su comportamiento.</li>
+<li><strong>Desacoplamiento</strong>: TDD fomenta la creación de componentes pequeños y desacoplados, lo que facilita la reutilización y el mantenimiento.</li>
+</ul>
+<h2>TDD y SOLID</h2>
+<p>Los principios <strong>SOLID</strong> son un conjunto de buenas prácticas que guían el diseño de software orientado a objetos. TDD está alineado con estos principios de la siguiente manera:</p>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: TDD fomenta la creación de clases y métodos con una única responsabilidad, ya que las pruebas unitarias se enfocan en comportamientos específicos.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: Al escribir pruebas primero, se asegura que el código esté abierto para extensión pero cerrado para modificación.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: TDD ayuda a garantizar que las implementaciones cumplan con los contratos definidos por las interfaces o clases base.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: TDD fomenta el uso de interfaces pequeñas y específicas, ya que las pruebas unitarias se enfocan en comportamientos concretos.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: TDD promueve la inyección de dependencias y el uso de abstracciones, lo que facilita la creación de pruebas unitarias y el desacoplamiento.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>TDD no solo mejora la calidad del código a través de pruebas, sino que también influye positivamente en el diseño del software. Al seguir TDD, es más fácil aplicar los principios SOLID, lo que resulta en un código más modular, mantenible y escalable. En resumen, TDD y SOLID trabajan juntos para crear software de alta calidad.</p>"
+146|Conceptos|TDD, diseño y SOLID|"<div class=""tdd-solid-relationship"">
+<h2>TDD y su Impacto en el Diseño SOLID</h2>
+<section class=""introduction"">
+<p>El Desarrollo Guiado por Pruebas (TDD) no solo mejora la calidad del código, sino que también promueve activamente la aplicación de los principios SOLID. Veamos cómo cada aspecto de TDD se relaciona con estos principios fundamentales del diseño orientado a objetos.</p>
+</section>
+<section class=""solid-principles"">
+<div class=""principle"">
+<h3>1. Single Responsibility Principle (SRP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con TDD:</h4>
+<p>TDD nos obliga a pensar en pruebas unitarias enfocadas, lo que naturalmente lleva a clases con una sola responsabilidad.</p>
+<div class=""example"">
+<h5>Ejemplo en el DiscountService:</h5>
+<pre><code class=""java"">public class DiscountService {
+    // Solo se encarga de aplicar descuentos
+    public double applyDiscount(double price, double percentage) {
+        return price * (1 - percentage / 100);
+    }
+}</code></pre>
+<p>La prueba unitaria enfocada valida que esta clase solo hace una cosa: calcular descuentos.</p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>2. Open/Closed Principle (OCP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con TDD:</h4>
+<p>La fase de refactorización en TDD nos lleva a diseñar código abierto para extensión pero cerrado para modificación.</p>
+<div class=""example"">
+<h5>Ejemplo de extensión:</h5>
+<pre><code class=""java"">public interface DiscountStrategy {
+    double apply(double price);
+}
+
+public class PercentageDiscount implements DiscountStrategy {
+    private double percentage;
+    
+    public PercentageDiscount(double percentage) {
+        this.percentage = percentage;
+    }
+    
+    @Override
+    public double apply(double price) {
+        return price * (1 - percentage / 100);
+    }
+}
+
+// Nueva estrategia sin modificar el código existente
+public class FixedAmountDiscount implements DiscountStrategy {
+    private double amount;
+    
+    public FixedAmountDiscount(double amount) {
+        this.amount = amount;
+    }
+    
+    @Override
+    public double apply(double price) {
+        return price - amount;
+    }
+}</code></pre>
+<p>Las pruebas guían la creación de esta estructura extensible.</p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>3. Liskov Substitution Principle (LSP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con TDD:</h4>
+<p>Las pruebas unitarias actúan como contratos que deben cumplir todas las implementaciones.</p>
+<div class=""example"">
+<h5>Pruebas para DiscountStrategy:</h5>
+<pre><code class=""java"">@Test
+void percentageDiscount_shouldApplyCorrectDiscount() {
+    DiscountStrategy strategy = new PercentageDiscount(10);
+    assertEquals(90, strategy.apply(100), 0.01);
+}
+
+@Test
+void fixedAmountDiscount_shouldApplyCorrectDiscount() {
+    DiscountStrategy strategy = new FixedAmountDiscount(15);
+    assertEquals(85, strategy.apply(100), 0.01);
+}</code></pre>
+<p>Ambas implementaciones pueden sustituirse manteniendo el comportamiento esperado.</p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>4. Interface Segregation Principle (ISP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con TDD:</h4>
+<p>Al escribir pruebas primero, definimos interfaces específicas para cada cliente.</p>
+<div class=""example"">
+<h5>Interfaces específicas:</h5>
+<pre><code class=""java"">public interface DiscountApplier {
+    double applyDiscount(double price);
+}
+
+public interface DiscountValidator {
+    boolean isValid(double price, double percentage);
+}
+
+// En lugar de una interfaz grande:
+// public interface DiscountService {
+//    double applyDiscount(...);
+//    boolean validate(...);
+//    // otros métodos no relacionados
+// }</code></pre>
+<p>TDD nos lleva naturalmente a interfaces más pequeñas y enfocadas.</p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>5. Dependency Inversion Principle (DIP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con TDD:</h4>
+<p>Las pruebas unitarias requieren inyección de dependencias y uso de mocks, promoviendo este principio.</p>
+<div class=""example"">
+<h5>Ejemplo con inyección:</h5>
+<pre><code class=""java"">public class OrderProcessor {
+    private final DiscountApplier discountApplier;
+    
+    public OrderProcessor(DiscountApplier discountApplier) {
+        this.discountApplier = discountApplier;
+    }
+    
+    public double processOrder(Order order) {
+        return discountApplier.applyDiscount(order.getTotal());
+    }
+}
+
+// Prueba unitaria
+@Test
+void processOrder_shouldApplyDiscount() {
+    DiscountApplier mockApplier = mock(DiscountApplier.class);
+    when(mockApplier.applyDiscount(anyDouble())).thenReturn(90.0);
+    
+    OrderProcessor processor = new OrderProcessor(mockApplier);
+    Order testOrder = new Order(100.0);
+    
+    assertEquals(90.0, processor.processOrder(testOrder), 0.01);
+}</code></pre>
+<p>El diseño permite sustituir fácilmente la implementación real por un mock para pruebas.</p>
+</div>
+</div>
+</div>
+</section>
+<section class=""conclusion"">
+<h3>Conclusión: TDD como Catalizador de SOLID</h3>
+<p>La práctica de TDD no solo mejora la calidad del código mediante pruebas, sino que también actúa como una fuerza guía que nos lleva naturalmente hacia diseños que cumplen con los principios SOLID:</p>
+<ul>
+<li><strong>Pruebas enfocadas</strong> → Single Responsibility</li>
+<li><strong>Refactorización constante</strong> → Open/Closed</li>
+<li><strong>Contratos de prueba</strong> → Liskov Substitution</li>
+<li><strong>Necesidad de mockear</strong> → Interface Segregation</li>
+<li><strong>Aislamiento para pruebas</strong> → Dependency Inversion</li>
+</ul>
+<p>Al adoptar TDD, los desarrolladores internalizan estos principios de diseño casi sin esfuerzo, creando sistemas más mantenibles y extensibles por naturaleza.</p>
+</section>
+</div>"
+147|Conceptos|TDD, diseño y SOLID II|"<div class=""tdd-solid-relationship"">
+<h2>Relación entre las Pruebas de Fase Roja y los Principios SOLID</h2>
+<section class=""introduction"">
+<p>Las pruebas unitarias en la fase roja de TDD no solo validan el comportamiento esperado, sino que también guían el diseño del código hacia principios SOLID. Analicemos cómo cada prueba promueve estos principios.</p>
+</section>
+<section class=""solid-principles"">
+<div class=""principle"">
+<h3>1. Single Responsibility Principle (SRP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con las pruebas:</h4>
+<p>Las pruebas enfocadas validan que cada método tenga una única responsabilidad.</p>
+<div class=""example"">
+<h5>Ejemplo en setMinimumStockLevel:</h5>
+<pre><code class=""java"">@Test
+void whenSetMinimuStockLevel_LevelIsSaved() {
+    // Configuración
+    ProductRepository productRepository = mock(ProductRepository.class);
+    ProductService productService = new ProductService(productRepository);
+    Product product = new Product(""Camiseta Azul"");
+    int minimumStockLevel = 15;
+
+    // Ejecución
+    productService.setMinimumStockLevel(product, minimumStockLevel);
+
+    // Validación
+    verify(productRepository).save(product);
+    assertEquals(minimumStockLevel, product.getMinimumStockLevel());
+}</code></pre>
+<p>Esta prueba valida que el método solo debe:</p>
+<ul>
+<li>Establecer el nivel mínimo de stock</li>
+<li>Guardar el producto</li>
+</ul>
+Si intentara hacer más cosas, la prueba sería más compleja.
+<p></p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>2. Open/Closed Principle (OCP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con las pruebas:</h4>
+<p>Las pruebas de validación preparan el código para extensión.</p>
+<div class=""example"">
+<h5>Pruebas de validación:</h5>
+<pre><code class=""java"">@Test
+void whenSetMinimuStockLevelWithInvalidValue_thenThrowException() {
+    ProductRepository productRepository = mock(ProductRepository.class);
+    ProductService productService = new ProductService(productRepository);
+    Product product = new Product(""Camiseta Azul"");
+    int invalidMinimumStockLevel = -10;
+    
+    assertThrows(IllegalArgumentException.class, 
+        () -&gt; productService.setMinimumStockLevel(product, invalidMinimumStockLevel));
+    
+    verify(productRepository, never()).save(product);
+}</code></pre>
+<p>Estas pruebas llevan a implementar validaciones de manera que nuevas reglas puedan añadirse sin modificar la lógica existente:</p>
+<pre><code class=""java"">// Diseño extensible para validaciones
+public void setMinimumStockLevel(Product product, int minimumStockLevel) {
+    validateMinimumStockLevel(minimumStockLevel); // Punto de extensión
+    product.setMinimumStockLevel(minimumStockLevel);
+    saveProduct(product);
+}</code></pre>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>3. Liskov Substitution Principle (LSP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con las pruebas:</h4>
+<p>Las pruebas definen contratos que deben cumplir todas las implementaciones.</p>
+<div class=""example"">
+<h5>Pruebas para saveProduct:</h5>
+<pre><code class=""java"">@Test
+void whenSaveProductWithNegativeStock_thenThrowException() {
+    ProductRepository productRepository = Mockito.mock(ProductRepository.class);
+    ProductService productService = new ProductService(productRepository);
+    Product invalidProduct = new Product(""Camiseta"", -10);
+    
+    assertThrows(IllegalArgumentException.class, () -&gt; {
+        productService.saveProduct(invalidProduct);
+    });
+    
+    verify(productRepository, never()).save(any());
+}</code></pre>
+<p>Cualquier implementación de ProductRepository debe cumplir con:</p>
+<ul>
+<li>No guardar productos con stock negativo</li>
+<li>Lanzar IllegalArgumentException en estos casos</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>4. Interface Segregation Principle (ISP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con las pruebas:</h4>
+<p>Los mocks en las pruebas revelan interfaces demasiado grandes.</p>
+<div class=""example"">
+<h5>Análisis de ProductRepository:</h5>
+<pre><code class=""java"">// Uso en pruebas muestra qué métodos se necesitan realmente
+verify(productRepository).save(product);
+verify(productRepository, never()).save(any());</code></pre>
+<p>Si ProductRepository tuviera muchos métodos no usados, las pruebas nos mostrarían que necesitamos segregar la interfaz.</p>
+</div>
+</div>
+</div>
+<div class=""principle"">
+<h3>5. Dependency Inversion Principle (DIP)</h3>
+<div class=""tdd-connection"">
+<h4>Conexión con las pruebas:</h4>
+<p>El uso de mocks demuestra la inversión de dependencias.</p>
+<div class=""example"">
+<h5>Inyección de dependencias:</h5>
+<pre><code class=""java"">// En todas las pruebas:
+ProductRepository productRepository = mock(ProductRepository.class);
+ProductService productService = new ProductService(productRepository);</code></pre>
+<p>Este diseño:</p>
+<ul>
+<li>Depende de la abstracción ProductRepository</li>
+<li>Permite sustituir la implementación real por un mock</li>
+<li>Facilita el testing y los cambios futuros</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+</section>
+<section class=""conclusion"">
+<h3>Conclusión: Las Pruebas Guían el Diseño SOLID</h3>
+<p>Las pruebas en fase roja no solo verifican comportamiento, sino que también:</p>
+<ul>
+<li><strong>Revelan responsabilidades únicas</strong> (SRP) mediante pruebas enfocadas</li>
+<li><strong>Preparan para extensión</strong> (OCP) con pruebas de validación</li>
+<li><strong>Definen contratos claros</strong> (LSP) que deben cumplir las implementaciones</li>
+<li><strong>Muestran interfaces ideales</strong> (ISP) a través de los mocks usados</li>
+<li><strong>Requieren inversión de dependencias</strong> (DIP) para poder testear</li>
+</ul>
+<p>Al escribir pruebas primero, el diseño naturalmente evoluciona hacia estos principios fundamentales.</p>
+</section>
+</div>"
+144|Conceptos|Dev QA y Negocio|"<div class=""tdd-collaboration"">
+<h2>Colaboración Interáreas en Proyectos con TDD</h2>
+<section class=""roles"">
+<h3>Roles y Responsabilidades en TDD</h3>
+<div class=""role-card business"">
+<h4>Área de Negocio</h4>
+<div class=""responsibilities"">
+<h5>Responsabilidades:</h5>
+<ul>
+<li>Definir historias de usuario claras y completas</li>
+<li>Especificar criterios de aceptación detallados</li>
+<li>Participar en la priorización de features</li>
+<li>Validar que los tests reflejen los requisitos del negocio</li>
+</ul>
+</div>
+<div class=""collaboration"">
+<h5>Colaboración con:</h5>
+<ul>
+<li><strong>QA:</strong> Compartir conocimiento del dominio para diseño de tests</li>
+<li><strong>Desarrollo:</strong> Aclarar requisitos y reglas de negocio</li>
+</ul>
+</div>
+</div>
+<div class=""role-card qa"">
+<h4>Área de QA</h4>
+<div class=""responsibilities"">
+<h5>Responsabilidades:</h5>
+<ul>
+<li>Asesorar en el diseño de tests unitarios y de integración</li>
+<li>Definir estrategias de automatización</li>
+<li>Validar la cobertura de pruebas</li>
+<li>Garantizar la calidad del pipeline CI/CD</li>
+</ul>
+</div>
+<div class=""collaboration"">
+<h5>Colaboración con:</h5>
+<ul>
+<li><strong>Negocio:</strong> Traducir requisitos a casos de prueba</li>
+<li><strong>Desarrollo:</strong> Pair programming en tests complejos</li>
+</ul>
+</div>
+</div>
+<div class=""role-card dev"">
+<h4>Área de Desarrollo</h4>
+<div class=""responsibilities"">
+<h5>Responsabilidades:</h5>
+<ul>
+<li>Implementar tests unitarios antes del código (fase roja)</li>
+<li>Desarrollar código que pase los tests (fase verde)</li>
+<li>Refactorizar manteniendo los tests pasando</li>
+<li>Garantizar la mantenibilidad del código</li>
+</ul>
+</div>
+<div class=""collaboration"">
+<h5>Colaboración con:</h5>
+<ul>
+<li><strong>Negocio:</strong> Validar entendimiento de requisitos</li>
+<li><strong>QA:</strong> Integrar pruebas en el pipeline CI</li>
+</ul>
+</div>
+</div>
+</section>
+<section class=""workflow"">
+<h3>Flujo de Trabajo Colaborativo</h3>
+<div class=""workflow-step"">
+<div class=""step-number"">1</div>
+<div class=""step-content"">
+<h4>Definición de Requisitos</h4>
+<p><strong>Negocio + QA + Desarrollo</strong> trabajan juntos para:</p>
+<ul>
+<li>Refinar historias de usuario</li>
+<li>Definir criterios de aceptación testables</li>
+<li>Establecer Definition of Done</li>
+</ul>
+</div>
+</div>
+<div class=""workflow-step"">
+<div class=""step-number"">2</div>
+<div class=""step-content"">
+<h4>Diseño de Pruebas</h4>
+<p><strong>QA + Desarrollo</strong> colaboran para:</p>
+<ul>
+<li>Crear tests unitarios basados en criterios de aceptación</li>
+<li>Definir casos límite y escenarios alternativos</li>
+<li>Establecer estándares de testing</li>
+</ul>
+</div>
+</div>
+<div class=""workflow-step"">
+<div class=""step-number"">3</div>
+<div class=""step-content"">
+<h4>Implementación TDD</h4>
+<p><strong>Desarrollo</strong> ejecuta el ciclo TDD:</p>
+<ol>
+<li>Escribe test fallido (Rojo)</li>
+<li>Implementa código mínimo para pasar test (Verde)</li>
+<li>Refactoriza manteniendo tests pasando</li>
+</ol>
+<p><strong>QA</strong> revisa cobertura y calidad de pruebas</p>
+</div>
+</div>
+<div class=""workflow-step"">
+<div class=""step-number"">4</div>
+<div class=""step-content"">
+<h4>Validación y Retroalimentación</h4>
+<p><strong>Negocio</strong> valida que los tests cubren los requisitos</p>
+<p><strong>QA</strong> ejecuta pruebas de integración y regresión</p>
+<p><strong>Todos</strong> participan en retrospectivas para mejorar el proceso</p>
+</div>
+</div>
+</section>
+<section class=""benefits"">
+<h3>Beneficios de esta Colaboración</h3>
+<div class=""benefits-grid"">
+<div class=""benefit-card"">
+<h4>Calidad Incrementada</h4>
+<p>Detección temprana de errores y requisitos ambiguos</p>
+</div>
+<div class=""benefit-card"">
+<h4>Alineación Continua</h4>
+<p>Todos comparten el mismo entendimiento del producto</p>
+</div>
+<div class=""benefit-card"">
+<h4>Documentación Viva</h4>
+<p>Los tests sirven como especificación ejecutable</p>
+</div>
+<div class=""benefit-card"">
+<h4>Reducción de Redespliegues</h4>
+<p>Menos bugs llegan a producción gracias a las pruebas tempranas</p>
+</div>
+</div>
+</section>
+</div>"
+149|Conceptos|Métricas II|"<div class=""solid-examples"">
+<h2>Ejemplos de Violaciones SOLID y sus Métricas Asociadas</h2>
+<section class=""srp-violation"">
+<h3>1. SRP - Alta Complejidad Ciclomática</h3>
+<div class=""metric-info"">
+<p><strong>Métrica Sonar:</strong> Complejidad Ciclomática alta (&gt;10)</p>
+<p><strong>Problema:</strong> Clase/Método con múltiples responsabilidades</p>
+</div>
+<div class=""bad-example"">
+<h4>Violación (Código Malo):</h4>
+<pre><code class=""java"">public class OrderProcessor {
+    // Este método hace demasiado: validación, cálculo, notificación, persistencia
+    public void processOrder(Order order) {
+        // 1. Validar orden
+        if (order == null) throw new IllegalArgumentException();
+        if (order.getItems().isEmpty()) throw new IllegalStateException();
+        
+        // 2. Calcular total
+        double total = 0;
+        for (Item item : order.getItems()) {
+            total += item.getPrice() * item.getQuantity();
+            if (item.isTaxable()) {
+                total += calculateTax(item);
+            }
+        }
+        
+        // 3. Aplicar descuentos
+        if (order.getCustomer().isPremium()) {
+            total *= 0.9; // 10% descuento
+        }
+        
+        // 4. Guardar en base de datos
+        order.setTotal(total);
+        orderRepository.save(order);
+        
+        // 5. Notificar al cliente
+        emailService.sendConfirmation(order.getCustomer(), order);
+    }
+    
+    private double calculateTax(Item item) { ... }
+}</code></pre>
+</div>
+<div class=""good-example"">
+<h4>Solución (Código Bueno):</h4>
+<pre><code class=""java"">public class OrderProcessor {
+    private final OrderValidator validator;
+    private final OrderCalculator calculator;
+    private final OrderRepository repository;
+    private final NotificationService notifier;
+    
+    public void processOrder(Order order) {
+        validator.validate(order);
+        calculator.calculateTotal(order);
+        repository.save(order);
+        notifier.sendConfirmation(order);
+    }
+}
+
+// Cada clase maneja una sola responsabilidad</code></pre>
+</div>
+</section>
+<section class=""ocp-violation"">
+<h3>2. OCP - Código Duplicado</h3>
+<div class=""metric-info"">
+<p><strong>Métrica Sonar:</strong> Líneas duplicadas</p>
+<p><strong>Problema:</strong> Modificación directa en lugar de extensión</p>
+</div>
+<div class=""bad-example"">
+<h4>Violación (Código Malo):</h4>
+<pre><code class=""java"">public class DiscountCalculator {
+    public double applyDiscount(Order order, String discountType) {
+        if (""SUMMER"".equals(discountType)) {
+            return order.getTotal() * 0.8; // 20% descuento
+        } else if (""BLACKFRIDAY"".equals(discountType)) {
+            return order.getTotal() * 0.7; // 30% descuento
+        }
+        // Cada nuevo descuento requiere modificar esta clase
+        return order.getTotal();
+    }
+}</code></pre>
+</div>
+<div class=""good-example"">
+<h4>Solución (Código Bueno):</h4>
+<pre><code class=""java"">public interface DiscountStrategy {
+    double apply(Order order);
+}
+
+public class SummerDiscount implements DiscountStrategy { ... }
+public class BlackFridayDiscount implements DiscountStrategy { ... }
+
+public class DiscountCalculator {
+    public double applyDiscount(Order order, DiscountStrategy strategy) {
+        return strategy.apply(order);
+    }
+}
+// Nuevos descuentos se añaden con nuevas clases sin modificar existentes</code></pre>
+</div>
+</section>
+<section class=""lsp-violation"">
+<h3>3. LSP - Herencia Profunda</h3>
+<div class=""metric-info"">
+<p><strong>Métrica Sonar:</strong> Profundidad de herencia (&gt;3 niveles)</p>
+<p><strong>Problema:</strong> Jerarquía compleja que viola sustituibilidad</p>
+</div>
+<div class=""bad-example"">
+<h4>Violación (Código Malo):</h4>
+<pre><code class=""java"">class Bird {
+    public void fly() { ... }
+}
+
+class Penguin extends Bird {
+    @Override
+    public void fly() {
+        throw new UnsupportedOperationException(""Penguins can't fly!"");
+    }
+}
+
+// Uso que viola LSP
+public void makeBirdFly(Bird bird) {
+    bird.fly(); // Falla si es un pingüino
+}</code></pre>
+</div>
+<div class=""good-example"">
+<h4>Solución (Código Bueno):</h4>
+<pre><code class=""java"">interface Bird {
+    void move();
+}
+
+class FlyingBird implements Bird {
+    public void move() { fly(); }
+    private void fly() { ... }
+}
+
+class Penguin implements Bird {
+    public void move() { swim(); }
+    private void swim() { ... }
+}
+
+// Todas las aves pueden moverse, cada una a su manera</code></pre>
+</div>
+</section>
+<section class=""isp-violation"">
+<h3>4. ISP - Interfaces Gruesas</h3>
+<div class=""metric-info"">
+<p><strong>Métrica Sonar:</strong> Muchos métodos por interfaz (&gt;5)</p>
+<p><strong>Problema:</strong> Clientes obligados a implementar métodos no usados</p>
+</div>
+<div class=""bad-example"">
+<h4>Violación (Código Malo):</h4>
+<pre><code class=""java"">interface Animal {
+    void eat();
+    void sleep();
+    void fly();   // ¿Y los pingüinos?
+    void swim();  // ¿Y los gatos?
+    void crawl(); // ¿Y los pájaros?
+}
+
+class Bird implements Animal {
+    // Debe implementar todos los métodos aunque no los use
+    public void crawl() { /* no aplica */ }
+}</code></pre>
+</div>
+<div class=""good-example"">
+<h4>Solución (Código Bueno):</h4>
+<pre><code class=""java"">interface BasicAnimal {
+    void eat();
+    void sleep();
+}
+
+interface FlyingCreature {
+    void fly();
+}
+
+interface SwimmingCreature {
+    void swim();
+}
+
+class Bird implements BasicAnimal, FlyingCreature {
+    // Solo implementa lo que necesita
+    public void fly() { ... }
+}</code></pre>
+</div>
+</section>
+<section class=""dip-violation"">
+<h3>5. DIP - Alto Acoplamiento</h3>
+<div class=""metric-info"">
+<p><strong>Métrica Sonar:</strong> Alto acoplamiento entre objetos (&gt;10 dependencias)</p>
+<p><strong>Problema:</strong> Dependencia directa de implementaciones concretas</p>
+</div>
+<div class=""bad-example"">
+<h4>Violación (Código Malo):</h4>
+<pre><code class=""java"">public class OrderService {
+    private MySQLOrderRepository repository = new MySQLOrderRepository();
+    private SMSEmailService emailService = new SMSEmailService();
+    
+    public void processOrder(Order order) {
+        repository.save(order);
+        emailService.sendConfirmation(order);
+    }
+}
+// Depende directamente de implementaciones concretas</code></pre>
+</div>
+<div class=""good-example"">
+<h4>Solución (Código Bueno):</h4>
+<pre><code class=""java"">public class OrderService {
+    private final OrderRepository repository;
+    private final NotificationService notifier;
+    
+    public OrderService(OrderRepository repo, NotificationService service) {
+        this.repository = repo;
+        this.notifier = service;
+    }
+    
+    public void processOrder(Order order) {
+        repository.save(order);
+        notifier.sendConfirmation(order);
+    }
+}
+// Depende de abstracciones, no de implementaciones</code></pre>
+</div>
+</section>
+</div>"
+150|Conceptos|Pruebas unitarias III|"<div class=""tutorial-container"">
+<h2>Tutorial Completo de Pruebas Unitarias con JUnit y Mockito</h2>
+<!-- Sección existente sobre fundamentos -->
+<section class=""advanced-mockito"">
+<h3>4. Funcionalidades Avanzadas de Mockito</h3>
+<div class=""spy-section"">
+<h4>4.1 Uso de @Spy</h4>
+<p>Un <strong>spy</strong> es un objeto real que podemos ""espiar"" y configurar parcialmente:</p>
+<pre><code class=""java"">@ExtendWith(MockitoExtension.class)
+class ProductServiceSpyTest {
+
+    @Spy
+    private ProductRepository realRepository = new DatabaseProductRepository();
+    
+    @InjectMocks
+    private ProductService productService;
+    
+    @Test
+    void whenUpdateStock_thenVerifyRealMethodCalled() {
+        Product product = new Product(""Camiseta"", 10);
+        
+        // Configurar comportamiento específico para el spy
+        doReturn(product).when(realRepository).findByName(""Camiseta"");
+        
+        productService.updateStock(""Camiseta"", 5);
+        
+        // Verificar que se llamó al método real
+        verify(realRepository).save(any(Product.class));
+    }
+}</code></pre>
+<p><strong>Diferencia entre @Mock y @Spy:</strong></p>
+<ul>
+<li><strong>@Mock</strong>: Crea un mock completo, todos los métodos están ""vacíos"" a menos que se configuren</li>
+<li><strong>@Spy</strong>: Usa una instancia real, pero permite anular comportamientos específicos</li>
+</ul>
+</div>
+<div class=""injectmocks-section"">
+<h4>4.2 Uso de @InjectMocks</h4>
+<p><strong>@InjectMocks</strong> crea una instancia de la clase bajo prueba e inyecta automáticamente los mocks:</p>
+<pre><code class=""java"">@ExtendWith(MockitoExtension.class)
+class ProductServiceTest {
+
+    @Mock
+    private ProductRepository productRepository;
+    
+    @Mock
+    private StockAlertNotifier notifier;
+    
+    @InjectMocks
+    private ProductService productService; // Inyecta los mocks anteriores
+    
+    @Test
+    void whenProductStockLow_thenNotifyAlert() {
+        Product product = new Product(""Camiseta"", 5, 10);
+        when(productRepository.findByName(""Camiseta"")).thenReturn(product);
+        
+        productService.checkStock(""Camiseta"");
+        
+        verify(notifier).notifyLowStock(product);
+    }
+}</code></pre>
+</div>
+<div class=""extension-section"">
+<h4>4.3 Uso de @ExtendWith(MockitoExtension.class)</h4>
+<p>Esta anotación inicializa automáticamente los mocks y maneja la inyección:</p>
+<pre><code class=""java"">@ExtendWith(MockitoExtension.class) // Habilita Mockito para JUnit 5
+class OrderServiceTest {
+
+    @Mock
+    private PaymentGateway paymentGateway;
+    
+    @Mock
+    private OrderRepository orderRepository;
+    
+    @InjectMocks
+    private OrderService orderService;
+    
+    @Test
+    void processOrder_WithValidPayment_ShouldSaveOrder() {
+        Order order = new Order(""123"", 100.0);
+        when(paymentGateway.process(anyDouble())).thenReturn(true);
+        
+        orderService.process(order);
+        
+        verify(orderRepository).save(order);
+    }
+}</code></pre>
+<p><strong>Ventajas:</strong></p>
+<ul>
+<li>Elimina la necesidad de llamar manualmente a <code>MockitoAnnotations.openMocks(this)</code></li>
+<li>Integración más limpia con JUnit 5</li>
+<li>Inyección automática de dependencias</li>
+</ul>
+</div>
+</section>
+<!-- Resto del tutorial existente --></div>"
+148|Conceptos|Pruebas unitarias II|"<div class=""tutorial-container"">
+<h2>Tutorial Básico de Pruebas Unitarias</h2>
+<section class=""fundamentos"">
+<h3>1. Fundamentos de Pruebas Unitarias</h3>
+<p>Una prueba unitaria verifica el comportamiento de una <strong>unidad de código</strong> (método, clase) de forma <strong>aislada</strong>, <strong>rápida</strong> y <strong>repetible</strong>.</p>
+<div class=""ejemplo"">
+<h4>Ejemplo Básico:</h4>
+<pre><code class=""java"">// Clase a probar
+public class Calculadora {
+    public int sumar(int a, int b) {
+        return a + b;
+    }
+}
+
+// Prueba unitaria
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
+
+class CalculadoraTest {
+    @Test
+    void sumar_DosNumerosPositivos_RetornaSuma() {
+        // Arrange (preparar)
+        Calculadora calc = new Calculadora();
+        
+        // Act (actuar)
+        int resultado = calc.sumar(3, 5);
+        
+        // Assert (verificar)
+        assertEquals(8, resultado);
+    }
+}</code></pre>
+</div>
+</section>
+<section class=""estructura"">
+<h3>2. Estructura AAA (Arrange-Act-Assert)</h3>
+<p>Toda prueba unitaria bien estructurada sigue este patrón:</p>
+<div class=""paso"">
+<h4>a) Arrange (Preparación)</h4>
+<p>Configura el escenario de prueba:</p>
+<pre><code class=""java"">ProductRepository repoMock = mock(ProductRepository.class);
+ProductService service = new ProductService(repoMock);
+Product producto = new Product(""Camiseta"", 10);</code></pre>
+</div>
+<div class=""paso"">
+<h4>b) Act (Ejecución)</h4>
+<p>Ejecuta el método bajo prueba:</p>
+<pre><code class=""java"">service.setMinimumStockLevel(producto, 15);</code></pre>
+</div>
+<div class=""paso"">
+<h4>c) Assert (Verificación)</h4>
+<p>Comprueba el resultado esperado:</p>
+<pre><code class=""java"">assertEquals(15, producto.getMinimumStockLevel());
+verify(repoMock).save(producto);</code></pre>
+</div>
+</section>
+<section class=""mockito"">
+<h3>3. Uso Básico de Mockito</h3>
+<p>Mockito permite crear <strong>objetos simulados</strong> para aislar la unidad bajo prueba.</p>
+<div class=""ejemplo"">
+<h4>a) Crear un mock:</h4>
+<pre><code class=""java"">ProductRepository repoMock = mock(ProductRepository.class);</code></pre>
+</div>
+<div class=""ejemplo"">
+<h4>b) Configurar comportamiento:</h4>
+<pre><code class=""java"">when(repoMock.findByName(""Camiseta""))
+    .thenReturn(new Product(""Camiseta"", 10));</code></pre>
+</div>
+<div class=""ejemplo"">
+<h4>c) Verificar interacciones:</h4>
+<pre><code class=""java"">verify(repoMock).save(any(Product.class));</code></pre>
+</div>
+</section>
+<section class=""casos-prueba"">
+<h3>4. Tipos Comunes de Pruebas</h3>
+<div class=""caso"">
+<h4>Prueba de camino feliz:</h4>
+<pre><code class=""java"">@Test
+void setMinimumStockLevel_ValorValido_ActualizaStock() {
+    ProductRepository repoMock = mock(ProductRepository.class);
+    ProductService service = new ProductService(repoMock);
+    Product producto = new Product(""Camiseta"", 10);
+    
+    service.setMinimumStockLevel(producto, 15);
+    
+    assertEquals(15, producto.getMinimumStockLevel());
+}</code></pre>
+</div>
+<div class=""caso"">
+<h4>Prueba de validación:</h4>
+<pre><code class=""java"">@Test
+void setMinimumStockLevel_ValorCero_LanzaExcepcion() {
+    ProductRepository repoMock = mock(ProductRepository.class);
+    ProductService service = new ProductService(repoMock);
+    Product producto = new Product(""Camiseta"", 10);
+    
+    assertThrows(IllegalArgumentException.class, () -&gt; {
+        service.setMinimumStockLevel(producto, 0);
+    });
+}</code></pre>
+</div>
+</section>
+<section class=""consejos"">
+<h3>5. Consejos para Buenas Pruebas</h3>
+<ul>
+<li><strong>Nombres descriptivos:</strong> <code>metodoPrueba_condicion_esperado</code></li>
+<li><strong>Una sola responsabilidad:</strong> Cada prueba verifica un solo comportamiento</li>
+<li><strong>Independencia:</strong> Las pruebas no deben depender entre sí</li>
+<li><strong>Rapidez:</strong> Deben ejecutarse en milisegundos</li>
+<li><strong>Mocks para dependencias:</strong> Base de datos, servicios externos, etc.</li>
+</ul>
+</section>
+</div>"
+574|Conceptos|Dev vs Tester|"<h2>¿Por qué es difícil para un programador adoptar TDD?</h2>
+<p>Adoptar <strong>Test-Driven Development (TDD)</strong> no es simplemente una cuestión de aprender una técnica o una herramienta. En realidad, es un cambio profundo de <strong>mentalidad</strong>, <strong>hábitos</strong> y <strong>forma de diseñar software</strong>. Estas son las razones principales:</p>
+<h3>1. TDD cambia la forma en que piensas el desarrollo</h3>
+<p>En el flujo tradicional, primero se escribe el código y luego (si hay tiempo) se escriben pruebas. TDD invierte esto: primero se escribe el test (el fallo), y solo después el código que lo hace pasar.</p>
+<blockquote><em>Mental shift:</em> de <strong>¿cómo lo hago?</strong> a <strong>¿cómo sé que funciona?</strong></blockquote>
+<h3>2. TDD requiere pensar como un ""tester"" antes de ser programador</h3>
+<p>Aquí entra una diferencia psicológica clave:</p>
+<table border=""1"" cellspacing=""0"" cellpadding=""5"">
+<thead>
+<tr>
+<th>Rol</th>
+<th>Mentalidad</th>
+<th>Enfoque</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Programador</strong></td>
+<td>Creativa y constructiva</td>
+<td>Quiere hacer que el sistema funcione.</td>
+</tr>
+<tr>
+<td><strong>Tester</strong></td>
+<td>Crítica y destructiva</td>
+<td>Busca hacer fallar al sistema para encontrar errores.</td>
+</tr>
+</tbody>
+</table>
+<p>Cuando haces TDD, tienes que asumir el rol de tester antes del de programador:</p>
+<ul>
+<li>Primero escribes una prueba que falla.</li>
+<li>Te fuerzas a pensar <em>""¿qué pasaría si esto no funcionara?""</em></li>
+<li>Después, cambias de rol y <strong>construyes el código</strong> para que pase la prueba.</li>
+</ul>
+<blockquote>Esta <strong>doble mentalidad</strong> no es natural y cuesta adoptarla.</blockquote>
+<h3>3. TDD expone mal diseño</h3>
+<p>TDD te obliga a <strong>diseñar para ser testeable</strong>, lo que implica separar responsabilidades, inyectar dependencias, usar interfaces, etc. Si tu código es monolítico o acoplado, escribir pruebas primero se vuelve doloroso.</p>
+<p>Muchos desarrolladores confunden esa fricción con que “TDD es difícil”, cuando en realidad es su <strong>diseño el que es frágil</strong>.</p>
+<h3>4. TDD requiere disciplina y paciencia</h3>
+<p>Al principio parece que TDD <strong>ralentiza el desarrollo</strong>. No ver resultados visuales o funcionales rápidamente puede ser frustrante. La recompensa viene después: <em>refactorización sin miedo, menos bugs y documentación viva.</em></p>
+<h3>5. El entorno muchas veces no ayuda</h3>
+<p>Si el equipo no valora las pruebas, es difícil sostener la práctica. La presión por ""sacar rápido algo que funcione"" lleva a ignorar TDD. Y si nadie más escribe pruebas, <strong>hacerlo tú solo se siente inútil</strong> o incluso como “perder el tiempo”.</p>
+<h3>6. TDD requiere aprender herramientas nuevas</h3>
+<p>Frameworks de pruebas, mocking, fixtures, asserts, cobertura, etc. Muchas veces la curva de aprendizaje es empinada y frustrante.</p>
+<h2>¿Entonces... vale la pena?</h2>
+<p><strong>Sí, absolutamente.</strong> Aunque cuesta al principio, TDD cambia profundamente la forma de programar:</p>
+<ul>
+<li>Te fuerza a pensar en casos borde y errores desde el principio.</li>
+<li>Te da <strong>seguridad al refactorizar</strong>.</li>
+<li>Te permite trabajar con <strong>confianza y foco</strong>.</li>
+<li>Mejora el diseño: código más limpio, modular y flexible.</li>
+<li>Las pruebas se convierten en <strong>documentación ejecutable</strong>.</li>
+</ul>
+<h2>Conclusión</h2>
+<blockquote><strong>Adoptar TDD es difícil porque te obliga a pensar como <em>tester</em> antes de pensar como <em>desarrollador</em>.</strong></blockquote>
+<p>Y eso no es natural. Pero si logras mantener ese equilibrio mental entre <strong>destrucción crítica y construcción creativa</strong>, TDD se convierte en una de las herramientas más poderosas que puedes dominar.</p>"
+9|Conceptos|TDD en Proyectos existentes|"<h1>Aplicación de TDD en una Aplicación Existente</h1>
+<h2>Ciclo de TDD</h2>
+<p>El ciclo de TDD consta de tres fases principales:</p>
+<ol>
+<li><strong>Escribir una prueba fallida (Red)</strong>.</li>
+<li><strong>Hacer que la prueba pase (Green)</strong>.</li>
+<li><strong>Refactorizar el código (Refactor)</strong>.</li>
+</ol>
+<h3>1. Escribir una Prueba Fallida (Red)</h3>
+<p>En una aplicación existente, esta fase se enfoca en:</p>
+<ul>
+<li><strong>Identificar áreas de mejora</strong>: Analiza el código existente para encontrar funcionalidades que no están cubiertas por pruebas o que tienen cobertura insuficiente.</li>
+<li><strong>Definir nuevos casos de prueba</strong>: Escribe pruebas para cubrir escenarios no contemplados o para validar comportamientos específicos que no están siendo probados.</li>
+<li><strong>Reforzar pruebas existentes</strong>: Si las pruebas existentes son frágiles o no cubren casos límite, escribe nuevas pruebas para mejorar la robustez.</li>
+</ul>
+<p><strong>Ejemplo</strong>:</p>
+<ul>
+<li>Si tienes un método que calcula el descuento de un producto, pero solo está probado para valores positivos, escribe una prueba para valores negativos o nulos.</li>
+</ul>
+<h3>2. Hacer que la Prueba Pase (Green)</h3>
+<p>En esta fase, el objetivo es:</p>
+<ul>
+<li><strong>Implementar el código necesario</strong>: Modifica el código existente para que pase la nueva prueba. Asegúrate de no romper las pruebas existentes.</li>
+<li><strong>Mantener la funcionalidad actual</strong>: Si la aplicación ya está en producción, asegúrate de que los cambios no introduzcan regresiones.</li>
+<li><strong>Integrar nuevas funcionalidades</strong>: Si estás agregando nuevas características, implementa el código necesario para que cumpla con los requisitos definidos por las pruebas.</li>
+</ul>
+<p><strong>Ejemplo</strong>:</p>
+<ul>
+<li>Si la nueva prueba falla porque el método no maneja valores negativos, modifica el método para que los maneje correctamente.</li>
+</ul>
+<h3>3. Refactorizar el Código (Refactor)</h3>
+<p>En una aplicación existente, esta fase es crucial para:</p>
+<ul>
+<li><strong>Mejorar la legibilidad</strong>: Refactoriza el código para que sea más claro y mantenible.</li>
+<li><strong>Eliminar duplicación</strong>: Identifica y elimina código duplicado.</li>
+<li><strong>Aplicar buenas prácticas</strong>: Asegúrate de que el código siga principios como SOLID, DRY (Don't Repeat Yourself) y KISS (Keep It Simple, Stupid).</li>
+<li><strong>Optimizar el rendimiento</strong>: Si es necesario, mejora el rendimiento del código sin alterar su funcionalidad.</li>
+</ul>
+<p><strong>Ejemplo</strong>:</p>
+<ul>
+<li>Si el método que calcula el descuento tiene lógica redundante, refactorízalo para eliminar la duplicación y mejorar su claridad.</li>
+</ul>
+<h2>Cómo Aplicar TDD en una Aplicación Existente</h2>
+<h3>1. Identificar Áreas de Mejora</h3>
+<ul>
+<li><strong>Revisar el coverage</strong>: Utiliza herramientas como <strong>JaCoCo</strong> (para Java) o <strong>Coverage.py</strong> (para Python) para identificar partes del código que no están cubiertas por pruebas.</li>
+<li><strong>Analizar pruebas existentes</strong>: Revisa las pruebas unitarias actuales para detectar huecos en la cobertura o pruebas frágiles.</li>
+</ul>
+<h3>2. Escribir Pruebas para Nuevas Funcionalidades</h3>
+<p>Si estás agregando una nueva funcionalidad, sigue el ciclo de TDD:</p>
+<ol>
+<li>Escribe una prueba para la nueva funcionalidad.</li>
+<li>Implementa el código para que la prueba pase.</li>
+<li>Refactoriza el código si es necesario.</li>
+</ol>
+<h3>3. Mejorar Pruebas Existentes</h3>
+<ul>
+<li><strong>Agregar pruebas para casos límite</strong>: Escribe pruebas para escenarios que no están siendo cubiertos, como entradas inválidas o condiciones extremas.</li>
+<li><strong>Refactorizar pruebas</strong>: Si las pruebas existentes son difíciles de mantener o entender, refactorízalas para mejorar su claridad.</li>
+</ul>
+<h3>4. Refactorizar el Código de Producción</h3>
+<p>Aprovecha las pruebas existentes para refactorizar el código de producción con confianza:</p>
+<ol>
+<li>Asegúrate de que todas las pruebas pasen antes de refactorizar.</li>
+<li>Realiza cambios pequeños y verifica que las pruebas sigan pasando después de cada cambio.</li>
+</ol>
+<h3>5. Integrar TDD en el Flujo de Trabajo</h3>
+<ul>
+<li><strong>Definir criterios de aceptación</strong>: Antes de implementar cualquier cambio, define los criterios de aceptación y escribe pruebas para validarlos.</li>
+<li><strong>Trabajar en iteraciones pequeñas</strong>: Aplica el ciclo de TDD en pequeñas iteraciones para mantener el control sobre los cambios.</li>
+</ul>
+<h2>Beneficios de Aplicar TDD en una Aplicación Existente</h2>
+<ol>
+<li><strong>Mejora la calidad del código</strong>: Al agregar pruebas y refactorizar, el código se vuelve más robusto y mantenible.</li>
+<li><strong>Reduce el riesgo de regresiones</strong>: Las pruebas actúan como una red de seguridad para detectar errores introducidos por cambios.</li>
+<li><strong>Facilita la incorporación de nuevas funcionalidades</strong>: Al tener un conjunto sólido de pruebas, es más seguro y rápido agregar nuevas características.</li>
+<li><strong>Incrementa el coverage</strong>: A medida que agregas pruebas, aumentas la cobertura del código, lo que mejora la confianza en la aplicación.</li>
+</ol>
+<ol>
+<li style=""list-style-type: none;""> </li>
+</ol>
+<h2>Conclusión</h2>
+<p>Aplicar TDD en una aplicación existente es posible y beneficioso. Aunque el diseño ya está definido, el ciclo de TDD te permite mejorar la calidad del código, aumentar la cobertura de pruebas y reducir el riesgo de regresiones. La clave es identificar áreas de mejora, escribir pruebas significativas y refactorizar de manera incremental.</p>"
+152|Conceptos|Stubs. Variantes|"<div class=""mockito-comparison"">
+<h2>Comparación de Notaciones para Stubs en Mockito</h2>
+<section class=""notations-comparison"">
+<h3>Diferencias Clave entre when(), doReturn() y given()</h3>
+<table>
+<thead>
+<tr>
+<th>Notación</th>
+<th>Sintaxis</th>
+<th>Ventajas</th>
+<th>Limitaciones</th>
+<th>Casos de Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>when()</strong></td>
+<td><code>when(mock.metodo()).thenReturn(valor)</code></td>
+<td>
+<ul>
+<li>Sintaxis más natural</li>
+<li>Fácil de leer</li>
+</ul>
+</td>
+<td>
+<ul>
+<li>Llama realmente al método</li>
+<li>Problemas con métodos void</li>
+</ul>
+</td>
+<td>Métodos que devuelven valores y no causan efectos secundarios</td>
+</tr>
+<tr>
+<td><strong>doReturn()</strong></td>
+<td><code>doReturn(valor).when(mock).metodo()</code></td>
+<td>
+<ul>
+<li>No llama al método real</li>
+<li>Funciona con métodos void</li>
+<li>Mayor control</li>
+</ul>
+</td>
+<td>
+<ul>
+<li>Sintaxis menos intuitiva</li>
+</ul>
+</td>
+<td>
+<ul>
+<li>Métodos void</li>
+<li>Spies</li>
+<li>Cuando no se debe ejecutar el método real</li>
+</ul>
+</td>
+</tr>
+<tr>
+<td><strong>given()</strong> (BDDMockito)</td>
+<td><code>given(mock.metodo()).willReturn(valor)</code></td>
+<td>
+<ul>
+<li>Estilo BDD (Given-When-Then)</li>
+<li>Más legible en contextos BDD</li>
+</ul>
+</td>
+<td>
+<ul>
+<li>Requiere importar BDDMockito</li>
+<li>Mismos problemas que when()</li>
+</ul>
+</td>
+<td>Cuando se sigue metodología BDD o se busca mejor legibilidad</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class=""examples"">
+<h3>Ejemplos Prácticos con el Escenario de Fase Roja</h3>
+<div class=""example"">
+<h4>1. Notación <strong>when().thenReturn()</strong></h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""when-example""><code class=""java"">@Test
+void incrementStock_ValidIncrement_WhenNotation_ShouldUpdateProductStock() {
+    // Arrange
+    String productName = ""Camiseta Azul"";
+    int initialStock = 10;
+    int increment = 5;
+    Product product = new Product(productName, initialStock);
+    
+    ProductService productService = new ProductService(productRepository);
+    when(productRepository.findByName(productName)).thenReturn(product);
+    
+    // Act
+    productService.incrementStock(productName, increment);
+    
+    // Assert
+    assertEquals(initialStock + increment, product.getStock());
+    verify(productRepository).findByName(productName);
+    verify(productRepository).save(product);
+}</code></pre>
+</div>
+<div class=""example"">
+<h4>2. Notación <strong>doReturn().when()</strong></h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""doreturn-example""><code class=""java"">@Test
+void incrementStock_ValidIncrement_DoReturnNotation_ShouldUpdateProductStock() {
+    // Arrange
+    String productName = ""Camiseta Azul"";
+    int initialStock = 10;
+    int increment = 5;
+    Product product = new Product(productName, initialStock);
+    
+    ProductService productService = new ProductService(productRepository);
+    doReturn(product).when(productRepository).findByName(productName);
+    
+    // Act
+    productService.incrementStock(productName, increment);
+    
+    // Assert
+    assertEquals(initialStock + increment, product.getStock());
+    verify(productRepository).findByName(productName);
+    verify(productRepository).save(product);
+}</code></pre>
+</div>
+<div class=""example"">
+<h4>3. Notación <strong>given().willReturn()</strong> (BDD)</h4>
+<button class=""copy-button"">Copiar</button>
+<pre id=""given-example""><code class=""java"">@Test
+void incrementStock_ValidIncrement_GivenNotation_ShouldUpdateProductStock() {
+    // Arrange
+    String productName = ""Camiseta Azul"";
+    int initialStock = 10;
+    int increment = 5;
+    Product product = new Product(productName, initialStock);
+    
+    ProductService productService = new ProductService(productRepository);
+    given(productRepository.findByName(productName)).willReturn(product);
+    
+    // Act
+    productService.incrementStock(productName, increment);
+    
+    // Assert
+    assertEquals(initialStock + increment, product.getStock());
+    then(productRepository).should().findByName(productName);
+    then(productRepository).should().save(product);
+}</code></pre>
+</div>
+</section>
+<section class=""recommendations"">
+<h3>Recomendaciones de Uso</h3>
+<ul>
+<li><strong>Prefiere doReturn().when()</strong> cuando:
+<ul>
+<li>Trabajes con spies</li>
+<li>No quieras que se ejecute el método real</li>
+<li>Configures mocks para métodos void</li>
+</ul>
+</li>
+<li><strong>Usa when().thenReturn()</strong> para:
+<ul>
+<li>Código más legible en casos simples</li>
+<li>Cuando no importa que se ejecute el método real momentáneamente</li>
+</ul>
+</li>
+<li><strong>Elige given().willReturn()</strong> cuando:
+<ul>
+<li>Sigas metodología BDD</li>
+<li>Busques consistencia en el estilo Given-When-Then</li>
+</ul>
+</li>
+</ul>
+</section>
+</div>
+<p>
+<script>
+    function copyCode(elementId) {
+      const codeElement = document.getElementById(elementId);
+      const range = document.createRange();
+      range.selectNode(codeElement);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      document.execCommand('copy');
+      window.getSelection().removeAllRanges();
+
+      // Feedback visual
+      const button = event.target;
+      button.textContent = '¡Copiado!';
+      setTimeout(() => {
+        button.textContent = 'Copiar';
+      }, 2000);
+    }
+  </script>
+</p>"
+111|Conceptos|Coverage|"<h1>Impacto de TDD en la Métrica de Coverage</h1>
+<p>El <strong>Test-Driven Development (TDD)</strong> es una metodología de desarrollo de software que tiene un impacto directo en la métrica de <strong>coverage</strong> (cobertura de código). A continuación, te explicamos qué es el coverage y cómo TDD lo mejora.</p>
+<h2>¿Qué es el Coverage?</h2>
+<p>El <strong>coverage</strong>, o cobertura de código, es una métrica que mide el porcentaje de código que ha sido ejecutado y probado por pruebas automatizadas. Por ejemplo, si un proyecto tiene un coverage del 80%, significa que el 80% del código ha sido probado automáticamente, mientras que el 20% restante no ha sido cubierto por pruebas.</p>
+<h3>Tipos de Coverage</h3>
+<ul>
+<li><strong>Cobertura de Líneas</strong>: Mide el porcentaje de líneas de código que han sido ejecutadas por las pruebas.</li>
+<li><strong>Cobertura de Ramas</strong>: Mide el porcentaje de ramas o decisiones lógicas (como condicionales <code>if</code>) que han sido probadas.</li>
+<li><strong>Cobertura de Métodos</strong>: Mide el porcentaje de métodos o funciones que han sido ejecutados por las pruebas.</li>
+</ul>
+<h2>¿Cómo TDD Aumenta el Coverage?</h2>
+<p>TDD impacta positivamente en la métrica de coverage porque:</p>
+<ol>
+<li><strong>Pruebas Primero</strong>:
+<ul>
+<li>En TDD, las pruebas se escriben <strong>antes</strong> de implementar el código.</li>
+<li>Esto asegura que cada nueva funcionalidad tenga pruebas asociadas desde el inicio, lo que aumenta el coverage.</li>
+</ul>
+</li>
+<li><strong>Cobertura Completa</strong>:
+<ul>
+<li>Como las pruebas se escriben para cada funcionalidad, el coverage tiende a ser más alto.</li>
+<li>No se implementa código sin pruebas, lo que evita ""huecos"" en la cobertura.</li>
+</ul>
+</li>
+<li><strong>Refactorización Segura</strong>:
+<ul>
+<li>En la fase de <strong>Refactor</strong>, se mejora el código sin cambiar su comportamiento.</li>
+<li>Las pruebas existentes garantizan que el coverage no disminuya durante la refactorización.</li>
+</ul>
+</li>
+</ol>
+<p></p>
+<h2>Beneficios de un Alto Coverage</h2>
+<ul>
+<li><strong>Menos Errores</strong>: Un alto coverage reduce la probabilidad de errores en el código, ya que la mayoría del código ha sido probado.</li>
+<li><strong>Mayor Confianza</strong>: Los equipos pueden confiar en que el código funciona como se espera, lo que facilita la entrega de software de calidad.</li>
+<li><strong>Mantenimiento Más Fácil</strong>: Las pruebas actúan como una red de seguridad al hacer cambios en el código, lo que facilita su mantenimiento y evita regresiones.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>TDD impacta positivamente en la métrica de coverage porque:</p>
+<ul>
+<li>Las pruebas se escriben antes del código, lo que garantiza una cobertura completa desde el inicio.</li>
+<li>El coverage se mantiene alto durante la refactorización, ya que las pruebas existentes actúan como una red de seguridad.</li>
+<li>Un alto coverage mejora la calidad del software, reduce los errores y facilita el mantenimiento del código.</li>
+</ul>"
+10|Conceptos|TDD y diseño|"<h1>TDD nos obliga a pensar sobre el diseño de los componentes</h1>
+<p>El Desarrollo Dirigido por Pruebas (<strong>TDD</strong>) nos obliga a diseñar nuestro código de manera estructurada y modular. Al seguir el ciclo <strong>Rojo - Verde - Refactor</strong>, logramos componentes bien definidos y fáciles de mantener.</p>
+<h2>1. Nos obliga a definir claramente la interfaz</h2>
+<p>Antes de escribir código, debemos pensar en cómo se usará el componente. Esto nos obliga a definir la interfaz de nuestra clase antes de su implementación.</p>
+<h3>Ejemplo:</h3>
+<p>Queremos diseñar un servicio para calcular descuentos en productos. Antes de implementarlo, escribimos una prueba:</p>
+<pre><code>
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+public class DiscountServiceTest {
+
+    @Test
+    public void testApplyDiscount() {
+        DiscountService discountService = new DiscountService();
+        double discountedPrice = discountService.applyDiscount(100, 10);
+        assertEquals(90, discountedPrice, 0.01);
+    }
+}
+    </code></pre>
+<p>Al escribir la prueba, definimos claramente que <code>DiscountService</code> debe tener un método <code>applyDiscount</code>, que reciba un precio y un porcentaje de descuento.</p>
+<h2>2. Nos ayuda a escribir código más modular</h2>
+<p>Las pruebas unitarias se centran en pequeñas partes del código, lo que nos obliga a diseñar componentes desacoplados y reutilizables.</p>
+<h3>Ejemplo:</h3>
+<p>En lugar de mezclar la lógica de descuentos dentro de la clase <code>Product</code>, creamos un servicio independiente:</p>
+<pre><code>
+public class DiscountService {
+    public double applyDiscount(double price, double percentage) {
+        return price * (1 - percentage / 100);
+    }
+}
+    </code></pre>
+<p>Este diseño modular permite que otros componentes reutilicen <code>DiscountService</code> sin depender de una implementación específica de <code>Product</code>.</p>
+<h2>3. Facilita el mantenimiento y la evolución del código</h2>
+<p>Las pruebas actúan como una documentación viviente. Si en el futuro cambiamos la implementación, las pruebas nos indicarán si seguimos cumpliendo con el diseño original.</p>
+<h3>Ejemplo:</h3>
+<p>Supongamos que ahora queremos que los descuentos se apliquen solo si el precio es mayor a 50. Podemos modificar la implementación sin temor a romper el sistema, porque las pruebas nos guiarán.</p>
+<pre><code>
+public class DiscountService {
+    public double applyDiscount(double price, double percentage) {
+        if (price &lt;= 50) {
+            return price; // No se aplica descuento
+        }
+        return price * (1 - percentage / 100);
+    }
+}
+    </code></pre>
+<p>Después del cambio, ejecutamos las pruebas. Si alguna falla, sabemos exactamente qué parte del código fue afectada.</p>
+<h2>Conclusión</h2>
+<p>TDD nos obliga a diseñar código más estructurado y mantenible. Nos ayuda a definir interfaces claras, escribir código modular y asegurar que los cambios futuros no rompan la funcionalidad existente.</p>"

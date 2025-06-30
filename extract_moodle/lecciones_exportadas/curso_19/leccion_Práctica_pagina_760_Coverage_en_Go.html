@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Coverage_en_Go</title>
+</head>
+<body>
+<h1>Cobertura de Pruebas en Go (Coverage) y TDD</h1>
+<h2>¿Qué es el Coverage en pruebas unitarias?</h2>
+<p>En Go, el <strong>coverage</strong> (cobertura de pruebas) mide qué porcentaje de tu código es ejecutado durante las pruebas. Go incluye herramientas nativas para medir:</p>
+<ul>
+<li><strong>Cobertura de declaraciones:</strong> Porcentaje de declaraciones ejecutadas</li>
+<li><strong>Cobertura de ramas:</strong> Porcentaje de caminos condicionales probados (if/else, switch)</li>
+</ul>
+<div class="note">
+<p>Go recomienda mantener un coverage alto (idealmente 80%+), pero enfatiza que pruebas significativas son más importantes que solo alcanzar un número alto.</p>
+</div>
+<h2>Relación entre TDD y Coverage en Go</h2>
+<p>El <strong>Desarrollo Guiado por Pruebas (TDD)</strong> en Go sigue el mismo ciclo "Red-Green-Refactor":</p>
+<ol>
+<li><strong>Red:</strong> Crear prueba que falle (<code>_test.go</code>)</li>
+<li><strong>Green:</strong> Implementar mínimo código para pasar la prueba</li>
+<li><strong>Refactor:</strong> Mejorar el código manteniendo las pruebas</li>
+</ol>
+<h3>Impacto en el Coverage:</h3>
+<p><strong>Beneficios:</strong></p>
+<ul>
+<li>✅ Coverage naturalmente alto porque el código nace de pruebas</li>
+<li>✅ Cada función/método tiene al menos una prueba asociada</li>
+<li>✅ Se evita código "muerto" o no probado</li>
+</ul>
+<p><strong>Consideraciones:</strong></p>
+<ul>
+<li>⚠️ Coverage alto ≠ pruebas de calidad (pueden faltar casos edge)</li>
+<li>⚠️ El paquete <code>testing</code> de Go es minimalista (requiere disciplina)</li>
+</ul>
+<h2>Herramientas de Coverage en Go</h2>
+<h3>1. Herramientas nativas</h3>
+<p>Go incluye soporte para coverage en su herramienta estándar:</p>
+<div class="terminal">
+<pre># Generar archivo de coverage
+go test -coverprofile=coverage.out
+
+# Ver reporte en terminal
+go tool cover -func=coverage.out
+
+# Reporte HTML visual
+go tool cover -html=coverage.out
+</pre>
+</div>
+<h3>2. Configuración avanzada</h3>
+<p>Para integrar coverage en tu flujo de trabajo:</p>
+<pre>// En tu Makefile o scripts:
+test-with-coverage:
+    go test -coverprofile=coverage.out ./...
+    go tool cover -html=coverage.out -o coverage.html
+</pre>
+<h3>3. Herramientas adicionales</h3>
+<ul>
+<li><strong>gocov</strong>: Genera reportes detallados de coverage</li>
+<li><strong>go-acc</strong>: Coverage preciso para proyectos complejos</li>
+<li><strong>Codecov/Coveralls</strong>: Integración con CI/CD</li>
+</ul>
+<h2>Ejemplo práctico con TDD</h2>
+<p><strong>Paso 1 (Red):</strong> Crear prueba (<code>math_test.go</code>)</p>
+<pre>package math
+
+import "testing"
+
+func TestSumar(t *testing.T) {
+    resultado := Sumar(2, 3)
+    esperado := 5
+    if resultado != esperado {
+        t.Errorf("Se esperaba %d, se obtuvo %d", esperado, resultado)
+    }
+}
+</pre>
+<p><strong>Paso 2 (Green):</strong> Implementar mínimo código (<code>math.go</code>)</p>
+<pre>package math
+
+func Sumar(a, b int) int {
+    return a + b
+}
+</pre>
+<p><strong>Verificar coverage:</strong></p>
+<div class="terminal">
+<pre>$ go test -cover
+PASS
+coverage: 100.0% of statements
+ok      tu/modulo/math  0.002s
+</pre>
+</div>
+<h2>Configuración para CI/CD</h2>
+<p>Ejemplo para GitHub Actions (<code>.github/workflows/test.yml</code>):</p>
+<pre>name: Test with Coverage
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Set up Go
+      uses: actions/setup-go@v2
+      with:
+        go-version: 1.19
+    
+    - name: Run tests
+      run: |
+        go test -coverprofile=coverage.out ./...
+        go tool cover -func=coverage.out
+        
+    - name: Upload coverage
+      uses: codecov/codecov-action@v2
+</pre>
+<h2>Conclusión</h2>
+<ul>
+<li>Go provee herramientas poderosas de coverage en su toolchain estándar</li>
+<li>TDD en Go produce coverage alto de manera natural</li>
+<li>Puedes integrar coverage en tu CI/CD fácilmente</li>
+<li>El enfoque debe estar en pruebas significativas, no solo en el porcentaje</li>
+</ul>
+<div class="note">
+<p><strong>Best Practice:</strong> Usa <code>-covermode=atomic</code> en pruebas concurrentes para evitar falsos positivos en el coverage.</p>
+</div>
+</body>
+</html>

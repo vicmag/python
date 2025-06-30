@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_2_Fase_Refactorización</title>
+</head>
+<body>
+<h1>Fase Refactor: Mejoras en el Código Manteniendo las Pruebas Verdes</h1>
+<p>En esta fase, se realizan mejoras en el código sin alterar su comportamiento, asegurando que las pruebas sigan pasando. Se incluye la actualización de <code>domain/product_service.go</code> para mejorar la robustez y claridad del código.</p>
+<h2>Archivos Actualizados</h2>
+<h3>1. Archivo: <code>domain/product_service.go</code></h3>
+<pre><code>
+package domain
+
+import (
+    "errors" // Importación del paquete errors
+)
+
+// ProductService contiene la lógica de negocio para gestionar productos
+type ProductService struct {
+    repo ProductRepository
+}
+
+// NewProductService crea una nueva instancia de ProductService
+func NewProductService(repo ProductRepository) *ProductService {
+    return &amp;ProductService{repo: repo}
+}
+
+// SetMinStock establece el nivel mínimo de stock para un producto
+func (s *ProductService) SetMinStock(productID string, minStock int) error {
+    if minStock &lt;= 0 {
+        return ErrInvalidMinStock // Validación adicional para mejorar la robustez
+    }
+
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    product.MinStock = minStock
+    return s.repo.Save(product)
+}
+
+// ErrInvalidMinStock es un error personalizado para niveles mínimos inválidos
+var ErrInvalidMinStock = errors.New("el nivel mínimo de stock debe ser mayor que cero")
+    </code></pre>
+<h3>2. Archivo: <code>tests/domain/product_service_test.go</code></h3>
+<pre><code>
+package domain_test
+
+import (
+    "testing"
+    "store-manager/domain"
+    "github.com/stretchr/testify/mock"
+    "github.com/stretchr/testify/assert"
+)
+
+// MockProductRepository es una implementación mock de ProductRepository usando testify/mock
+type MockProductRepository struct {
+    mock.Mock
+}
+
+// FindByID simula la búsqueda de un producto por ID
+func (m *MockProductRepository) FindByID(id string) (*domain.Product, error) {
+    args := m.Called(id)
+    return args.Get(0).(*domain.Product), args.Error(1)
+}
+
+// Save simula el guardado de un producto
+func (m *MockProductRepository) Save(product *domain.Product) error {
+    args := m.Called(product)
+    return args.Error(0)
+}
+
+// TestSetMinStock es la prueba unitaria para SetMinStock
+func TestSetMinStock(t *testing.T) {
+    // Configuración del test
+    repo := &amp;MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "123"
+    minStock := 15
+    product := &amp;domain.Product{
+        ID:           productID,
+        Name:         "Camiseta Azul",
+        CurrentStock: 10,
+        MinStock:     10,
+    }
+
+    // Configuración del mock
+    repo.On("FindByID", productID).Return(product, nil)
+    repo.On("Save", product).Return(nil)
+
+    // Ejecución del método bajo prueba
+    err := service.SetMinStock(productID, minStock)
+    assert.NoError(t, err, "SetMinStock should not return an error")
+
+    // Verificación del resultado
+    repo.AssertCalled(t, "FindByID", productID)
+    repo.AssertCalled(t, "Save", product)
+    assert.Equal(t, minStock, product.MinStock, "Expected MinStock to be %d, got %d", minStock, product.MinStock)
+}
+
+// TestSetMinStock_InvalidMinStock prueba el caso de un nivel mínimo inválido
+func TestSetMinStock_InvalidMinStock(t *testing.T) {
+    // Configuración del test
+    repo := &amp;MockProductRepository{}
+    service := domain.NewProductService(repo)
+
+    productID := "123"
+    invalidMinStock := 0 // Nivel mínimo inválido
+
+    // Ejecución del método bajo prueba
+    err := service.SetMinStock(productID, invalidMinStock)
+    assert.Error(t, err, "SetMinStock should return an error for invalid minStock")
+    assert.Equal(t, domain.ErrInvalidMinStock, err, "Expected ErrInvalidMinStock")
+}
+    </code></pre>
+<h2>Explicación de los Cambios</h2>
+<ul>
+<li><strong>Validación de Nivel Mínimo</strong>: En <code>domain/product_service.go</code>, se añade una validación para asegurar que el nivel mínimo de stock sea mayor que cero. Esto mejora la robustez del código.</li>
+<li><strong>Error Personalizado</strong>: Se introduce un error personalizado <code>ErrInvalidMinStock</code> para manejar casos de niveles mínimos inválidos de manera más clara.</li>
+<li><strong>Prueba Adicional</strong>: En <code>tests/domain/product_service_test.go</code>, se añade una nueva prueba unitaria <code>TestSetMinStock_InvalidMinStock</code> para verificar que el método maneja correctamente niveles mínimos inválidos.</li>
+<li><strong>Eliminación de <code>mock.NewController</code></strong>: En <code>testify/mock</code>, no es necesario usar un controlador (<code>NewController</code>). En su lugar, se utiliza directamente el mock sin inicializar un controlador.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>Las pruebas deberían pasar correctamente (fase verde), ya que las mejoras no alteran el comportamiento existente y añaden nuevas funcionalidades validadas.</p>
+</body>
+</html>

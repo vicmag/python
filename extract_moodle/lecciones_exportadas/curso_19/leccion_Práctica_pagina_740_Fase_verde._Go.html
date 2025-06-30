@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Fase_verde._Go</title>
+</head>
+<body>
+<h1>TDD Estricto con Principios SOLID en Go</h1>
+<h2>Fase Verde: Implementación Mínima</h2>
+<div class="phase">
+<div class="phase">
+<h3>Implementación Mínima (Fase Verde)</h3>
+<div class="code-block">
+<pre><code>package service
+
+import (
+	"store-manager/internal/domain/repository"
+)
+
+type ProductService struct {
+	productRepository repository.ProductRepository
+}
+
+func NewProductService(repo repository.ProductRepository) *ProductService{
+	return &amp;ProductService{ productRepository: repo}
+}
+
+func (s *ProductService) IncreaseStock(name string, increment int) error {
+	product, _ := s.productRepository.FindByName(name)
+	product.Stock += increment
+	s.productRepository.Save(product)
+	return nil
+}
+</code></pre>
+</div>
+<div class="note">
+<h4>¿Por qué esta implementación?</h4>
+<ul>
+<li>✅ Solo implementa lo necesario para pasar el test existente</li>
+<li>❌ No incluye manejo de errores no probado</li>
+<li>🔍 El test actual no verifica casos de error del repositorio</li>
+<li>📌 Estricto cumplimiento de TDD: nada de código no probado</li>
+</ul>
+</div>
+</div>
+<div class="phase">
+<h3>3. Principios SOLID Aplicados</h3>
+<div class="solid-principle">
+<h4>Single Responsibility Principle (SRP)</h4>
+<p>El <code>ProductService</code> tiene una única responsabilidad: manejar la lógica de incremento de stock.</p>
+</div>
+<div class="solid-principle">
+<h4>Dependency Inversion Principle (DIP)</h4>
+<p>Depende de la abstracción <code>ProductRepository</code> en lugar de implementaciones concretas.</p>
+<div class="code-block">
+<pre><code>type ProductService struct {
+    repo repository.ProductRepository // Dependencia abstracta
+}</code></pre>
+</div>
+</div>
+<div class="solid-principle">
+<h4>Open/Closed Principle (OCP)</h4>
+<p>Abierto para extensión (nuevos métodos) pero cerrado para modificación.</p>
+</div>
+</div>
+<div class="phase">
+<h3>4. Verificación del Test Exitoso</h3>
+<div class="console">
+<pre>=== RUN   TestProductService_IncreaseStock
+=== RUN   TestProductService_IncreaseStock/debería_incrementar_el_stock_correctamente
+--- PASS: TestProductService_IncreaseStock (0.00s)
+    --- PASS: TestProductService_IncreaseStock/debería_incrementar_el_stock_correctamente (0.00s)
+PASS</pre>
+</div>
+</div>
+<div class="phase">
+<h3>5. Próximos Pasos en TDD</h3>
+<div class="test-case">
+<h4>Test para Caso de Error (Nuevo Test Rojo)</h4>
+<div class="code-block">
+<pre><code>func TestProductService_IncreaseStock_ErrorCases(t *testing.T) {
+    t.Run("debería fallar cuando el repositorio devuelve error", func(t *testing.T) {
+        mockRepo := new(MockProductRepository)
+        service := NewProductService(mockRepo)
+        
+        mockRepo.On("FindByName", "ProductoInexistente").
+            Return(nil, errors.New("error de conexión")).
+            Once()
+            
+        err := service.IncreaseStock("ProductoInexistente", 5)
+        
+        assert.Error(t, err)
+        mockRepo.AssertExpectations(t)
+    })
+}</code></pre>
+</div>
+<p>Este nuevo test fallará, llevándonos al siguiente ciclo TDD.</p>
+</div>
+</div>
+<div class="phase">
+<h3>6. Resumen TDD Estricto</h3>
+<ol>
+<li><strong>Escribir un test que falle</strong> (Fase Roja)</li>
+<li><strong>Implementar el mínimo código</strong> para pasar el test (Fase Verde)</li>
+<li><strong>No agregar funcionalidad</strong> no cubierta por tests</li>
+<li><strong>Repetir el ciclo</strong> con nuevos requisitos</li>
+</ol>
+<div class="note">
+<h4>Beneficios Clave</h4>
+<ul>
+<li>🔒 Código 100% cubierto por pruebas</li>
+<li>🚀 Diseño guiado por comportamiento</li>
+<li>⚡ Mantenibilidad y simplicidad</li>
+<li>🧩 Componentes desacoplados y cohesivos</li>
+</ul>
+</div>
+</div>
+</div>
+</body>
+</html>

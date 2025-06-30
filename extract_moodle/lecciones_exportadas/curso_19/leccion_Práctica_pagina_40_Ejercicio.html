@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ejercicio</title>
+</head>
+<body>
+<h1>TDD en Go con Arquitectura Hexagonal</h1>
+<h2>Historia de Usuario</h2>
+<blockquote>
+<p><strong>Como</strong> administrador de tienda,</p>
+<p><strong>Quiero</strong> recibir alertas de inventario bajo de los productos</p>
+<p><strong>Para que</strong> pueda reabastecer el almacén antes de que acabe el producto.</p>
+</blockquote>
+<h2>Arquitectura Hexagonal</h2>
+<p>La arquitectura hexagonal divide la aplicación en tres capas principales:</p>
+<ul>
+<li><strong>Capa de Dominio</strong>: Contiene la lógica de negocio y las entidades.</li>
+<li><strong>Capa de Aplicación</strong>: Orquesta los casos de uso y conecta el dominio con la infraestructura.</li>
+<li><strong>Capa de Infraestructura</strong>: Implementa detalles técnicos como bases de datos, APIs, etc.</li>
+</ul>
+<h2>Implementación Paso a Paso con TDD</h2>
+<h3>Paso 1: Configuración del Proyecto</h3>
+<p>Crea una estructura de carpetas para el proyecto:</p>
+<pre>store-manager/
+├── cmd/
+│   └── main.go
+├── internal/
+│   ├── domain/
+│   │   ├── model/
+│   │   ├── service/
+│   │   └── repository/
+│   ├── application/
+│   └── infrastructure/
+│       ├── repository/
+│       └── web/
+├── go.mod
+├── go.sum
+└── README.md
+</pre>
+<p>Inicializa el módulo de Go:</p>
+<pre><code>go mod init store-manager</code></pre>
+<h3>Paso 2: Fase Roja (Escribir una Prueba que Falle)</h3>
+<p>Crea una prueba unitaria para verificar la lógica de alertas de bajo stock.</p>
+<pre><code>package service
+
+import (
+    "testing"
+    "github.com/stretchr/testify/assert"
+    "store-manager/internal/domain/model"
+    "store-manager/internal/domain/repository"
+    "github.com/stretchr/testify/mock"
+)
+
+type MockProductRepository struct {
+    mock.Mock
+}
+
+func (m *MockProductRepository) FindByID(id string) (*model.Product, error) {
+    args := m.Called(id)
+    return args.Get(0).(*model.Product), args.Error(1)
+}
+
+func TestLowStockAlertService_CheckLowStock(t *testing.T) {
+    // Arrange
+    product := &amp;model.Product{ID: "1", Name: "Product A", CurrentStock: 5, LowStockThreshold: 10}
+    mockRepo := new(MockProductRepository)
+    mockRepo.On("FindByID", "1").Return(product, nil)
+
+    service := NewLowStockAlertService(mockRepo)
+
+    // Act
+    isLowStock, err := service.CheckLowStock("1")
+
+    // Assert
+    assert.NoError(t, err)
+    assert.True(t, isLowStock)
+}
+</code></pre>
+<h3>Paso 3: Fase Verde (Implementar la Lógica)</h3>
+<p>Implementa la lógica en la capa de dominio para que la prueba pase.</p>
+<pre><code>package model
+
+type Product struct {
+    ID              string
+    Name            string
+    CurrentStock    int
+    LowStockThreshold int
+}
+</code></pre>
+<pre><code>package repository
+
+import "store-manager/internal/domain/model"
+
+type ProductRepository interface {
+    FindByID(id string) (*model.Product, error)
+}
+</code></pre>
+<pre><code>package service
+
+import (
+    "store-manager/internal/domain/model"
+    "store-manager/internal/domain/repository"
+)
+
+type LowStockAlertService struct {
+    productRepository repository.ProductRepository
+}
+
+func NewLowStockAlertService(repo repository.ProductRepository) *LowStockAlertService {
+    return &amp;LowStockAlertService{productRepository: repo}
+}
+
+func (s *LowStockAlertService) CheckLowStock(productID string) (bool, error) {
+    product, err := s.productRepository.FindByID(productID)
+    if err != nil {
+        return false, err
+    }
+    return product.CurrentStock &lt;= product.LowStockThreshold, nil
+}
+</code></pre>
+<h3>Paso 4: Refactorización</h3>
+<p>Mejora el código para que sea más legible y mantenible.</p>
+<pre><code>func (s *LowStockAlertService) CheckLowStock(productID string) (bool, error) {
+    product, err := s.productRepository.FindByID(productID)
+    if err != nil {
+        return false, err
+    }
+    return isLowStock(product), nil
+}
+
+func isLowStock(product *model.Product) bool {
+    return product.CurrentStock &lt;= product.LowStockThreshold
+}
+</code></pre>
+<h3>Paso 5: Pruebas Adicionales</h3>
+<p>Agrega más pruebas para cubrir otros escenarios.</p>
+<pre><code>func TestLowStockAlertService_CheckLowStock_WhenStockIsNotLow(t *testing.T) {
+    // Arrange
+    product := &amp;model.Product{ID: "1", Name: "Product A", CurrentStock: 15, LowStockThreshold: 10}
+    mockRepo := new(MockProductRepository)
+    mockRepo.On("FindByID", "1").Return(product, nil)
+
+    service := NewLowStockAlertService(mockRepo)
+
+    // Act
+    isLowStock, err := service.CheckLowStock("1")
+
+    // Assert
+    assert.NoError(t, err)
+    assert.False(t, isLowStock)
+}
+
+func TestLowStockAlertService_CheckLowStock_WhenProductDoesNotExist(t *testing.T) {
+    // Arrange
+    mockRepo := new(MockProductRepository)
+    mockRepo.On("FindByID", "1").Return((*model.Product)(nil), nil)
+
+    service := NewLowStockAlertService(mockRepo)
+
+    // Act
+    isLowStock, err := service.CheckLowStock("1")
+
+    // Assert
+    assert.NoError(t, err)
+    assert.False(t, isLowStock)
+}
+</code></pre>
+<h2>Principios SOLID</h2>
+<ul>
+<li><strong>Single Responsibility Principle (SRP)</strong>: Cada paquete y función tiene una única responsabilidad. Por ejemplo, <code>LowStockAlertService</code> solo se encarga de verificar el stock bajo.</li>
+<li><strong>Open/Closed Principle (OCP)</strong>: El código está abierto para extensión pero cerrado para modificación. Por ejemplo, se pueden agregar nuevos tipos de alertas sin modificar el código existente.</li>
+<li><strong>Liskov Substitution Principle (LSP)</strong>: Las implementaciones pueden reemplazar a sus interfaces sin alterar el comportamiento. Por ejemplo, cualquier implementación de <code>ProductRepository</code> puede usarse en <code>LowStockAlertService</code>.</li>
+<li><strong>Interface Segregation Principle (ISP)</strong>: Las interfaces son específicas y no obligan a implementar métodos innecesarios. Por ejemplo, <code>ProductRepository</code> solo define el método <code>FindByID</code>.</li>
+<li><strong>Dependency Inversion Principle (DIP)</strong>: Las capas de alto nivel no dependen de capas de bajo nivel, sino de abstracciones. Por ejemplo, <code>LowStockAlertService</code> depende de la interfaz <code>ProductRepository</code>, no de una implementación concreta.</li>
+</ul>
+<h2>Conclusión</h2>
+<p>Con esta guía, has implementado TDD en Go con una arquitectura hexagonal para la historia de usuario de alertas de bajo stock. Siguiendo las fases de TDD (Rojo, Verde, Refactorización), has construido una solución robusta y mantenible.</p>
+<div class="note">
+<p><strong>Nota:</strong> Asegúrate de ejecutar las pruebas en cada fase con el comando <code>go test ./...</code>.</p>
+</div>
+</body>
+</html>

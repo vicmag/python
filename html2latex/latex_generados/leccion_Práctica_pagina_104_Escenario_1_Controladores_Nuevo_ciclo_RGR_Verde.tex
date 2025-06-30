@@ -1,0 +1,144 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Escenario_1_Controladores_Nuevo_ciclo_RGR_Verde}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Pruebas Unitarias del Controlador - Nuevo Ciclo RGR (Fase Green)
+
+En esta fase, se implementa la lógica en el controlador para manejar la
+excepción y devolver el código de estado `404 NOT FOUND` cuando el producto no
+existe.
+
+## Implementación del Controlador (Fase Green)
+
+    
+    
+    // ProductController.java (Controlador REST - Fase Green)
+    package com.store.application;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.service.ProductService;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.*;
+    
+    @RestController
+    @RequestMapping("/products")
+    public class ProductController {
+    
+        private final ProductService productService;
+    
+        public ProductController(ProductService productService) {
+            this.productService = productService;
+        }
+    
+        @PostMapping("/{id}/minimum-stock")
+        public ResponseEntity setMinimumStockLevel(
+                @PathVariable String id,
+                @RequestParam int minimumStockLevel) {
+            try {
+                Product product = new Product(id, 0); // Simulación de un producto existente
+                productService.setMinimumStockLevel(product, minimumStockLevel);
+                return ResponseEntity.status(HttpStatus.OK).build();
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            }
+        }
+    
+        @PostMapping("/{id}/check-stock")
+        public ResponseEntity checkStockLevel(@PathVariable String id) {
+            Product product = new Product(id, 0); // Simulación de un producto existente
+            productService.checkStockLevel(product);
+            return ResponseEntity.status(HttpStatus.OK).build();
+        }
+    }
+        
+
+## Explicación de la Implementación
+
+  * **Manejo de Excepciones** : 
+    * Se añade un bloque `try-catch` en el método `setMinimumStockLevel` para capturar la excepción `IllegalArgumentException`.
+    * Si se lanza la excepción, se devuelve un código de estado `404 NOT FOUND`.
+  * **Comportamiento Esperado** : 
+    * Cuando el producto no existe, el servicio lanza una excepción, y el controlador devuelve `404 NOT FOUND`.
+    * Cuando el producto existe, el controlador devuelve `200 OK`.
+
+## Prueba Unitaria (Fase Green)
+
+    
+    
+    // ProductControllerTest.java (Prueba Unitária - Fase Green)
+    package com.store.application;
+    
+    import com.store.domain.model.Product;
+    import com.store.domain.service.ProductService;
+    import org.junit.jupiter.api.Test;
+    import org.mockito.InjectMocks;
+    import org.mockito.Mock;
+    import org.mockito.junit.jupiter.MockitoExtension;
+    import org.junit.jupiter.api.extension.ExtendWith;
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    
+    import static org.junit.jupiter.api.Assertions.assertEquals;
+    import static org.mockito.Mockito.*;
+    
+    @ExtendWith(MockitoExtension.class)
+    class ProductControllerTest {
+    
+        @Mock
+        private ProductService productService;
+    
+        @InjectMocks
+        private ProductController productController;
+    
+        @Test
+        void whenProductDoesNotExist_thenReturnNotFound() {
+            // Arrange
+            String productId = "999"; // ID de un producto que no existe
+            int minimumStockLevel = 10;
+    
+            // Simular una excepción cuando el producto no existe
+            doThrow(new IllegalArgumentException("Producto no encontrado"))
+                .when(productService)
+                .setMinimumStockLevel(any(Product.class), eq(minimumStockLevel));
+    
+            // Act
+            ResponseEntity response = productController.setMinimumStockLevel(productId, minimumStockLevel);
+    
+            // Assert
+            assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        }
+    }
+        
+
+## Explicación de la Prueba
+
+  * **Escenario** : 
+    * Se simula un caso en el que el producto no existe.
+    * El servicio lanza una excepción `IllegalArgumentException` con el mensaje "Producto no encontrado".
+  * **Comportamiento Esperado** : 
+    * El controlador captura la excepción y devuelve un código de estado `404 NOT FOUND`.
+  * **Fase Green** : 
+    * La prueba pasa porque el controlador maneja la excepción correctamente.
+
+## Próximos Pasos
+
+  1. **Fase Refactor** : 
+     * Mejorar el código del controlador sin cambiar su comportamiento.
+     * Por ejemplo, se podría extraer la lógica de manejo de excepciones en un método separado o usar un manejador global de excepciones.
+
+\end{minted}
+\end{document}

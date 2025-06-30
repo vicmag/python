@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pruebas_unitarias_con_Go</title>
+</head>
+<body>
+<div class="go-tutorial">
+<h1>Tutorial de Pruebas Unitarias en Go</h1>
+<section class="setup">
+<h2>1. Configuración Inicial</h2>
+<h3>Estructura del proyecto</h3>
+<pre><code class="language-bash">
+mi-proyecto/
+├── go.mod
+├── internal/
+│   ├── domain/
+│   │   ├── product.go       # Estructuras de dominio
+│   │   └── repository.go    # Interfaces de repositorio
+│   └── service/
+│       └── product.go       # Lógica de negocio
+└── tests/
+    ├── integration/         # Pruebas de integración
+    └── unit/                # Pruebas unitarias
+        └── product_test.go
+    </code></pre>
+<h3>Dependencias (go.mod)</h3>
+<pre><code class="language-go">
+module github.com/usuario/mi-proyecto
+
+go 1.21
+
+require (
+    github.com/stretchr/testify v1.8.4  // Para assertions
+    github.com/golang/mock v1.6.0       // Para generar mocks
+)
+    </code></pre>
+</section>
+<section class="test-structure">
+<h2>2. Estructura Básica de una Prueba</h2>
+<h3>Archivo de prueba típico (product_test.go)</h3>
+<pre><code class="language-go">
+package unit_test
+
+import (
+    "testing"
+    "github.com/stretchr/testify/assert"
+    "github.com/usuario/mi-proyecto/internal/domain"
+    "github.com/usuario/mi-proyecto/internal/service"
+)
+
+// TestProductService es una suite de pruebas
+func TestProductService(t *testing.T) {
+    t.Run("Debería crear producto correctamente", func(t *testing.T) {
+        // Configuración inicial (Arrange)
+        mockRepo := new(MockProductRepository)
+        svc := service.NewProductService(mockRepo)
+        
+        // Ejecución (Act)
+        err := svc.CreateProduct("Laptop", 999.99)
+        
+        // Verificación (Assert)
+        assert.NoError(t, err)
+    })
+}
+    </code></pre>
+<h3>Convenciones importantes</h3>
+<ul>
+<li>Archivos de prueba terminan en <code>_test.go</code></li>
+<li>Paquete <code>unit_test</code> separado para evitar ciclos</li>
+<li>Uso de subtests con <code>t.Run()</code></li>
+<li>Nombres descriptivos en camelCase</li>
+</ul>
+</section>
+<section class="mock-approaches">
+<h2>3. Enfoques para Mocks en Go</h2>
+<div class="approach">
+<h3>Opción 1: Manual con Testify</h3>
+<pre><code class="language-go">
+type MockProductRepository struct {
+    mock.Mock
+}
+
+func (m *MockProductRepository) Save(p *domain.Product) error {
+    args := m.Called(p)
+    return args.Error(0)
+}
+
+func Test_CreateProduct(t *testing.T) {
+    mockRepo := new(MockProductRepository)
+    mockRepo.On("Save", mock.AnythingOfType("*domain.Product")).
+        Return(nil).
+        Once()
+    
+    svc := service.NewProductService(mockRepo)
+    err := svc.CreateProduct("Tablet", 299.99)
+    
+    assert.NoError(t, err)
+    mockRepo.AssertExpectations(t)
+}
+      </code></pre>
+</div>
+<div class="approach">
+<h3>Opción 2: Generación automática con mockgen</h3>
+<p>1. Definir interfaz en repository.go:</p>
+<pre><code class="language-go">
+//go:generate mockgen -source=repository.go -destination=mock_repository.go -package=domain
+type ProductRepository interface {
+    Save(product *domain.Product) error
+    FindByID(id string) (*domain.Product, error)
+}
+      </code></pre>
+<p>2. Generar mocks:</p>
+<pre><code class="language-bash">
+go generate ./...
+      </code></pre>
+<p>3. Usar en pruebas:</p>
+<pre><code class="language-go">
+func Test_GetProduct(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
+    
+    mockRepo := domain.NewMockProductRepository(ctrl)
+    mockRepo.EXPECT().
+        FindByID("123").
+        Return(&amp;domain.Product{ID: "123"}, nil)
+    
+    svc := service.NewProductService(mockRepo)
+    product, err := svc.GetProduct("123")
+    
+    assert.NoError(t, err)
+    assert.Equal(t, "123", product.ID)
+}
+      </code></pre>
+</div>
+</section>
+<section class="test-patterns">
+<h2>4. Patrones de Prueba en Go</h2>
+<h3>Patrón Table-Driven Tests</h3>
+<pre><code class="language-go">
+func Test_CalculatePrice(t *testing.T) {
+    tests := []struct {
+        name     string
+        price    float64
+        discount float64
+        expected float64
+        hasError bool
+    }{
+        {"Descuento válido", 100, 10, 90, false},
+        {"Descuento negativo", 100, -5, 0, true},
+        {"Descuento mayor a precio", 50, 60, 0, true},
+    }
+    
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            result, err := CalculatePrice(tt.price, tt.discount)
+            
+            if tt.hasError {
+                assert.Error(t, err)
+            } else {
+                assert.Equal(t, tt.expected, result)
+                assert.NoError(t, err)
+            }
+        })
+    }
+}
+    </code></pre>
+<h3>Pruebas con Subtests</h3>
+<pre><code class="language-go">
+func Test_ProductValidation(t *testing.T) {
+    t.Run("Nombre válido", func(t *testing.T) {
+        err := ValidateProduct(&amp;domain.Product{Name: "Laptop"})
+        assert.NoError(t, err)
+    })
+    
+    t.Run("Nombre vacío", func(t *testing.T) {
+        err := ValidateProduct(&amp;domain.Product{Name: ""})
+        assert.Error(t, err)
+    })
+}
+    </code></pre>
+</section>
+<section class="assertions">
+<h2>5. Aserciones con Testify</h2>
+<div class="assertion-types">
+<h3>Aserciones comunes</h3>
+<pre><code class="language-go">
+// Igualdad
+assert.Equal(t, expected, actual)
+assert.EqualValues(t, expected, actual) // Compara valores
+
+// Errores
+assert.NoError(t, err)
+assert.Error(t, err)
+assert.ErrorIs(t, err, domain.ErrNotFound)
+
+// Booleanos
+assert.True(t, isValid)
+assert.False(t, isExpired)
+
+// Colecciones
+assert.Len(t, slice, 3)
+assert.Contains(t, []string{"a", "b"}, "a")
+assert.ElementsMatch(t, []int{1,2}, []int{2,1}) // Sin importar orden
+      </code></pre>
+<h3>Aserciones para mocks</h3>
+<pre><code class="language-go">
+// Verificar llamadas
+mockRepo.AssertCalled(t, "Save", mock.Anything)
+mockRepo.AssertNumberOfCalls(t, "FindByID", 2)
+
+// Verificar argumentos
+mockRepo.AssertCalled(t, "Save", mock.MatchedBy(func(p *domain.Product) bool {
+    return p.Price &gt; 0
+}))
+      </code></pre>
+</div>
+</section>
+<section class="best-practices">
+<h2>6. Buenas Prácticas</h2>
+<ul>
+<li><strong>Nombres descriptivos</strong>: <code>Test[NombreFuncionalidad]_[Condición]</code></li>
+<li><strong>Pruebas independientes</strong>: No deben depender entre sí</li>
+<li><strong>Mocks para dependencias</strong>: Bases de datos, APIs externas, etc.</li>
+<li><strong>Pruebas rápidas</strong>: Sin I/O real, usar mocks</li>
+<li><strong>Test coverage</strong>: 70-80% para lógica de negocio</li>
+<li><strong>Evitar lógica en tests</strong>: Los tests deben ser simples</li>
+<li><strong>Setup/Teardown</strong>: Usar <code>TestMain</code> para recursos globales</li>
+</ul>
+<h3>Ejemplo de TestMain</h3>
+<pre><code class="language-go">
+func TestMain(m *testing.M) {
+    // Setup
+    db := testutil.InitTestDB()
+    defer db.Close()
+    
+    // Ejecutar pruebas
+    code := m.Run()
+    
+    // Teardown
+    testutil.CleanupDB()
+    
+    os.Exit(code)
+}
+    </code></pre>
+</section>
+</div>
+</body>
+</html>

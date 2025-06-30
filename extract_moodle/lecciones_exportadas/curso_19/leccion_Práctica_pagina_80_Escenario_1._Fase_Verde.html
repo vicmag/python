@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Escenario_1._Fase_Verde</title>
+</head>
+<body>
+<h1>Fase Verde: Implementación del Método CheckLowStock</h1>
+<p>A continuación se presenta la actualización del archivo <code>domain/product_service.go</code> para implementar el método <code>CheckLowStock</code>, de modo que la prueba pase correctamente (fase verde).</p>
+<h2>Archivo Actualizado</h2>
+<h3>1. Archivo: <code>domain/product_service.go</code></h3>
+<pre><code>
+package domain
+
+import (
+    "errors"
+)
+
+// ProductService contiene la lógica de negocio para gestionar productos
+type ProductService struct {
+    repo ProductRepository
+}
+
+// NewProductService crea una nueva instancia de ProductService
+func NewProductService(repo ProductRepository) *ProductService {
+    return &amp;ProductService{repo: repo}
+}
+
+// SetMinStock establece el nivel mínimo de stock para un producto
+func (s *ProductService) SetMinStock(productID string, minStock int) error {
+    if minStock &lt;= 0 {
+        return ErrInvalidMinStock
+    }
+
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return err
+    }
+
+    product.MinStock = minStock
+    return s.repo.Save(product)
+}
+
+// CheckLowStock verifica si el stock de un producto está por debajo del nivel mínimo
+func (s *ProductService) CheckLowStock(productID string) bool {
+    product, err := s.repo.FindByID(productID)
+    if err != nil {
+        return false // Si hay un error, no se genera una alerta
+    }
+
+    // Genera una alerta si el stock actual es menor o igual al nivel mínimo
+    return product.CurrentStock &lt;= product.MinStock
+}
+
+// ErrInvalidMinStock es un error personalizado para niveles mínimos inválidos
+var ErrInvalidMinStock = errors.New("el nivel mínimo de stock debe ser mayor que cero")
+    </code></pre>
+<h2>Explicación de los Cambios</h2>
+<ul>
+<li><strong>Implementación de <code>CheckLowStock</code></strong>: Se implementa el método <code>CheckLowStock</code> en <code>ProductService</code> para verificar si el stock actual de un producto está por debajo del nivel mínimo. Si es así, devuelve <code>true</code>; de lo contrario, devuelve <code>false</code>.</li>
+<li><strong>Lógica de Negocio</strong>: El método busca el producto por su ID y compara el stock actual con el nivel mínimo configurado.</li>
+<li><strong>Fase Verde</strong>: La prueba <code>TestAlertLowStock</code> debería pasar correctamente, ya que el método ahora está implementado y cumple con los requisitos del escenario.</li>
+</ul>
+<h2>Ejecución de la Prueba</h2>
+<p>Para ejecutar la prueba, sigue estos pasos:</p>
+<ol>
+<li>Guarda el código en los archivos correspondientes dentro del directorio <code>store-manager</code>.</li>
+<li>Ejecuta las pruebas:
+<pre><code>go test ./...</code></pre>
+</li>
+</ol>
+<p>La prueba <code>TestAlertLowStock</code> debería pasar (fase verde), ya que el método <code>CheckLowStock</code> está correctamente implementado.</p>
+</body>
+</html>

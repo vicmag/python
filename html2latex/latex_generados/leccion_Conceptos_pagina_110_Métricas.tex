@@ -1,0 +1,61 @@
+
+\documentclass[12pt]{article}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{minted}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\setmainfont{Times New Roman}
+\title{Métricas}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{minted}[fontsize=\small]{text}
+# Métricas comunes en Sonar relacionadas con SOLID
+
+SonarQube es una herramienta que ayuda a medir la calidad del código. Aquí te
+presentamos las métricas más comunes que están relacionadas con los principios
+SOLID:
+
+## 1\. Principio de Responsabilidad Única (SRP)
+
+  * **Métrica:** Complejidad Ciclomática (Cyclomatic Complexity).
+  * **Descripción:** Mide la cantidad de caminos independientes en un método. Un valor alto puede indicar que una clase o método tiene demasiadas responsabilidades.
+  * **Relación con SOLID:** Ayuda a identificar métodos o clases que violan el principio de responsabilidad única.
+
+## 2\. Principio de Abierto/Cerrado (OCP)
+
+  * **Métrica:** Número de violaciones de código duplicado (Duplicated Lines).
+  * **Descripción:** Mide la cantidad de líneas de código duplicadas. Un valor alto puede indicar que el código no está diseñado para ser extendido sin modificación.
+  * **Relación con SOLID:** El código duplicado sugiere que el principio de abierto/cerrado no se está siguiendo adecuadamente.
+
+## 3\. Principio de Sustitución de Liskov (LSP)
+
+  * **Métrica:** Número de violaciones de herencia (Inheritance Depth).
+  * **Descripción:** Mide la profundidad de la jerarquía de herencia. Una jerarquía muy profunda puede indicar problemas con el principio de sustitución de Liskov.
+  * **Relación con SOLID:** Ayuda a identificar clases que no pueden ser sustituidas por sus subclases sin alterar el comportamiento del programa.
+
+## 4\. Principio de Segregación de Interfaces (ISP)
+
+  * **Métrica:** Número de métodos por interfaz (Methods per Interface).
+  * **Descripción:** Mide la cantidad de métodos definidos en una interfaz. Un número alto puede indicar que la interfaz no está segregada adecuadamente.
+  * **Relación con SOLID:** Ayuda a identificar interfaces que violan el principio de segregación de interfaces.
+
+## 5\. Principio de Inversión de Dependencias (DIP)
+
+  * **Métrica:** Acoplamiento entre clases (Coupling Between Objects).
+  * **Descripción:** Mide el grado de dependencia entre clases. Un valor alto puede indicar que las clases no están siguiendo el principio de inversión de dependencias.
+  * **Relación con SOLID:** Ayuda a identificar clases que dependen de implementaciones concretas en lugar de abstracciones.
+
+## Conclusión
+
+Estas métricas son útiles para evaluar cómo se están aplicando los principios
+SOLID en tu código. Monitorearlas en SonarQube te ayudará a mantener un diseño
+de software limpio, modular y fácil de mantener.
+
+\end{minted}
+\end{document}

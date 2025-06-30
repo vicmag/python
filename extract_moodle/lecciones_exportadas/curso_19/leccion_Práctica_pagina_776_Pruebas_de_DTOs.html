@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pruebas_de_DTOs</title>
+</head>
+<body>
+<h1>Automatización de pruebas unitarias de structs en Go</h1>
+<p>En esta lección aprenderás cómo automatizar la validación de todos los structs del paquete <code>model</code> usando el paquete <code>testing</code> de Go y la librería <code>validate</code>. Este enfoque permite validar la estructura de tus datos sin escribir tests manuales repetitivos.</p>
+<hr>
+<h2>1. Paso 1: Configurar el entorno de pruebas</h2>
+<p>Agrega la dependencia de validación en tu archivo <code>go.mod</code>:</p>
+<pre><code>go get github.com/go-playground/validator/v10</code></pre>
+<hr>
+<h2>2. Paso 2: Crear pruebas automatizadas para structs</h2>
+<p>Crea un archivo <code>model/model_test.go</code>:</p>
+<pre><code>package model
+
+import (
+	"reflect"
+	"testing"
+	
+	"github.com/go-playground/validator/v10"
+)
+
+// validateStruct valida las reglas básicas de un struct
+func validateStruct(t *testing.T, s interface{}) {
+	v := validator.New()
+	
+	// Validar tags de validación
+	if err := v.Struct(s); err != nil {
+		t.Errorf("Validación falló para %T: %v", s, err)
+	}
+	
+	// Validar que los campos exportados sean accesibles
+	val := reflect.ValueOf(s).Elem()
+	typ := val.Type()
+	
+	for i := 0; i &lt; val.NumField(); i++ {
+		field := typ.Field(i)
+		
+		// Solo validar campos exportados
+		if field.PkgPath != "" {
+			continue
+		}
+		
+		// Verificar que el campo pueda ser leído y escrito
+		fieldValue := val.Field(i)
+		if !fieldValue.CanSet() {
+			t.Errorf("Campo %s en %T no es escribible", field.Name, s)
+		}
+	}
+}
+
+// TestUserStruct valida la estructura User
+func TestUserStruct(t *testing.T) {
+	u := &amp;User{
+		ID:    "550e8400-e29b-41d4-a716-446655440000",
+		Name:  "John Doe",
+		Email: "john@example.com",
+		Age:   30,
+	}
+	
+	validateStruct(t, u)
+}
+
+// TestAllModels recorre y valida todos los structs del paquete
+func TestAllModels(t *testing.T) {
+	structs := []interface{}{
+		&amp;User{},
+		// Agrega aquí todos tus structs del paquete model
+	}
+	
+	for _, s := range structs {
+		t.Run(reflect.TypeOf(s).Elem().Name(), func(t *testing.T) {
+			validateStruct(t, s)
+		})
+	}
+}
+</code></pre>
+<div class="box">Este test valida:
+<ul>
+<li>Que los structs cumplen con las reglas de validación definidas</li>
+<li>Que los campos exportados son accesibles</li>
+<li>Que los tags de validación (como required, email, etc.) funcionan</li>
+</ul>
+</div>
+<hr>
+<h2>3. Paso 3: Definir structs con validaciones</h2>
+<p>Ejemplo de struct con validaciones en <code>model/user.go</code>:</p>
+<pre><code>package model
+
+import "time"
+
+type User struct {
+	ID       string    `validate:"required,uuid"`
+	Name     string    `validate:"required,min=2"`
+	Email    string    `validate:"required,email"`
+	Age      int       `validate:"min=0,max=120"`
+	CreateAt time.Time `validate:"required"`
+}
+</code></pre>
+<hr>
+<h2>4. Paso 4: Ejecutar tus pruebas</h2>
+<p>Ejecuta las pruebas con:</p>
+<pre><code>go test ./... -v</code></pre>
+<p>O para una cobertura completa:</p>
+<pre><code>go test ./... -coverprofile=coverage.out &amp;&amp; go tool cover -html=coverage.out</code></pre>
+<hr>
+<h2>5. Recomendaciones adicionales</h2>
+<ul>
+<li>Usa tags de validación para reglas comunes (required, email, uuid, etc.)</li>
+<li>Para validaciones complejas, implementa funciones customizadas</li>
+<li>Combina estas pruebas con pruebas de integración para validar el flujo completo</li>
+<li>Considera usar <code>reflect</code> para automatizar más validaciones estructurales</li>
+</ul>
+<div class="box">Diferencias clave con el enfoque Java:
+<ul>
+<li>Go no tiene clases ni herencia - trabajamos con structs</li>
+<li>No hay getters/setters explícitos en Go (acceso directo a campos)</li>
+<li>El sistema de tipos de Go es más simple pero igual de poderoso</li>
+</ul>
+</div>
+<hr>
+<h2>Conclusión</h2>
+<p>Este enfoque en Go proporciona una forma eficiente de validar la estructura de tus datos usando el paquete estándar <code>testing</code> combinado con validaciones declarativas. Aunque Go es más minimalista que Java, permite construir sistemas de validación igual de robustos.</p>
+<h3>Ventajas del enfoque Go:</h3>
+<ul>
+<li>Pruebas más rápidas y simples (sin necesidad de frameworks complejos)</li>
+<li>Validaciones declarativas con tags</li>
+<li>Integración perfecta con el toolchain estándar de Go</li>
+<li>Mayor énfasis en pruebas de integración (filosofía Go)</li>
+</ul>
+</body>
+</html>

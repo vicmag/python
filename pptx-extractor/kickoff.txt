@@ -1,0 +1,157 @@
+Diapositiva 1
+========================================
+Marzo 2025
+Implementación de Test-Driven Develpment
+Mejorando la calidad del software y la eficiencia del equipo Siweb
+
+Diapositiva 2
+========================================
+*Objetivo* *de la* *sesión*
+Presentar TDD
+Definir expectativas
+Mostrar beneficion concretos
+
+Diapositiva 3
+========================================
+*¿* *Qué* *es TDD?*
+*Definición* :
+TDD (Test-Driven Development) es una metodología de desarrollo de software en la que escribimos pruebas antes de escribir el código .
+*Ciclo* *básico* :
+  - *Escribir* *una* *prueba* (que falla ).
+  - *Escribir* *el* *código* para que la prueba pase .
+  - *Refactorizar* el código para mejorar su calidad .
+*Objetivo* *principal* :
+Asegurar que cada línea de código esté respaldada por pruebas , lo que mejora la calidad y reduce errores .
+
+Diapositiva 4
+========================================
+*¿Que* *pasa* *si* *no* *hacemos* *pruebas* *?*
+Se incrementa la probabilidad de un bug .
+Falta de documentación
+Mayor tiempo de desarrollo a mediano plazo
+Despliegues inestables
+Aumenta los costos de mantenimiento
+
+Diapositiva 5
+========================================
+*¿Por* *qué* *TDD es para* *nuestro* *equipo* *?*
+*Beneficios* *clave* :
+  - *Calidad del* *código* : Menos errores en producción .
+  - *Diseño* *más* *limpio* : Código modular y fácil de mantener .
+  - *Reducción* *de* *costos* : Detectar errores temprano es más económico .
+  - *Adaptabilidad* : Refactorizar con confianza ante cambios .
+*Alineado* *con* *nuestro* *contexto* :
+  - Se trabaja con Java que es ideal para TDD.
+  - Se cuenta con un equipo de pruebas que puede complementar nuestras pruebas automatizadas .
+
+Diapositiva 6
+========================================
+*¿* *Qué* *necesitamos* *para* *empezar* *?*
+*Conocimientos técnicos* :
+  - Dominio de Java
+  - Conocimientos sólidos de diseño de software
+  - Familiaridad con JUnit para pruebas unitarias.
+*Herramientas* :
+  - JUnit , Mockito (para pruebas en Java).
+  - Integración con el equipo de pruebas para pruebas de alto nivel.
+*Mentalidad* :
+  - Paciencia, colaboración y apertura al cambio.
+
+Diapositiva 7
+========================================
+• *Gestión de configuración* : Debe existir un control de versiones adecuado (Git, Mercurial) para facilitar la gestión del código.
+• *Integración continua (CI)* : Es crucial tener un sistema de CI que ejecute las pruebas automáticamente para detectar problemas de inmediato.
+• *Definición clara de “hecho”* *DoD* : Una definición que incluya la cobertura de pruebas garantiza que las pruebas sean parte integral del desarrollo.
+*¿* *Qué* *procesos* *me* *conviene* *tener* *?*
+
+Diapositiva 8
+========================================
+• *Compromiso con la calidad del código* : La organización debe priorizar la calidad sobre la velocidad a corto plazo. Esto significa que los equipos comprenden el valor de los tests y están dispuestos a invertir tiempo en ellos.
+• *Mentalidad ágil* : TDD encaja bien en entornos que ya aplican metodologías ágiles como Scrum o Kanban, ya que promueven la mejora continua y la adaptabilidad.
+*¿Que* *cambios* *debería* *hacer* *?*
+
+Diapositiva 9
+========================================
+*Lógica* *de* *negocio* :
+  - TDD es ideal para implementar reglas y cálculos específicos del negocio .
+  - Ejemplo : Cálculo de descuentos , impuestos , o promociones en el sector retail.
+*Algoritmos* *y* *funciones* *complejas* :
+  - Permite verificar que los algoritmos funcionen correctamente en todos los casos posibles .
+  - Ejemplo : Algoritmos de recomendación de productos o gestión de inventarios .
+*Servicios* *backend y APIs* :
+  - Asegura que los servicios respondan correctamente a diferentes entradas y escenarios .
+  - Ejemplo : APIs para consultar precios , stock o procesar pagos .
+*Código modular y* *reutilizable* :
+  - Fomenta la creación de componentes independientes y fáciles de mantener .
+  - Ejemplo : Módulos para gestión de usuarios , autenticación o notificaciones .
+*Refactorización* *segura* :
+  - Permite mejorar el código existente sin temor a introducir errores .
+  - Ejemplo : Optimizar código legacy en Java 8 para migrarlo a Java 17.
+*Integración* *continua (CI)* :
+  - Las pruebas automatizadas son clave para pipelines de CI/CD.
+  - Ejemplo : Verificar que cada cambio en el código no rompa funcionalidades existentes .
+*¿* *Dónde* *aplicaremos* *TDD?*
+
+Diapositiva 10
+========================================
+*Interfaces de* *usuario* *(UI)* :
+Las pruebas automatizadas son difíciles de implementar y mantener .
+*Pruebas* *de* *usabilidad* :
+TDD no evalúa la experiencia del usuario .
+*Pruebas* *de* *rendimiento* :
+Requiere herramientas específicas como JMeter.
+*Pruebas* *de* *seguridad* :
+No detecta vulnerabilidades complejas .
+*Código legacy sin* *pruebas* :
+Refactorizar puede ser riesgoso y consumir mucho tiempo .
+*Prototipado* *rápido* :
+TDD puede ralentizar la creación de un MVP.
+*¿* *Dónde* *NO aplicaremos TDD?*
+
+Diapositiva 11
+========================================
+*¿* *Cómo* *lo* *implementaremos* *?*
+Introducir conceptos básicos de pruebas unitarias
+Mostrar ejemplos prácticos en el lenguaje principal
+Enseñar buenas prácticas : dobles , mocks, stubs, etc.
+Revisar pruebas de la capa de servicios , infraestructura y presentación .
+Revisar diseño de arquitectura (SOLID)
+Realizar ejercicios prácticos con historias de usuario estándar .
+Resolver dudas comunes para asegurar entendimiento
+Evaluar el conocimiento adquirido .
+
+Diapositiva 12
+========================================
+*¿* *Qué* *esperamos* *lograr* *?*
+*A* *corto* *plazo* :
+  - Reducción de bugs en producción .
+  - Código más limpio y mantenible .
+*A* *mediano* *plazo* :
+  - Mayor eficiencia en el desarrollo .
+  - Mejor colaboración entre equipos .
+*A largo* *plazo* :
+  - Software de alta calidad que cumpla con las expectativas del cliente .
+
+Diapositiva 13
+========================================
+*¿* *Cómo* *evalúo* *la* *correcta* *implementación* *?*
+Métricas clave:
+  - Cobertura de pruebas unitarias : SonarQube, JaCoCo
+  - Tiempo de desarrollo vs. detección de errores
+  - Número de defectos en producción
+Revisar las métricas regularmente y ajustar el enfoque
+Implementar dashboards para monitoreo en tiempo real
+Reconocer logros y áreas de mejora del equipo
+
+Diapositiva 14
+========================================
+*TDD es* *una* *inversión* :
+Mejora la calidad del software, reduce costos a largo plazo y fomenta un equipo más colaborativo .
+*No es* *una* *solución* *universal* :
+Debe complementarse con otras técnicas para cubrir áreas como UI, rendimiento y seguridad .
+*Conclusión* *final*
+*¡* *Empecemos* *!*
+
+Diapositiva 15
+========================================
+*¡Gracias!*

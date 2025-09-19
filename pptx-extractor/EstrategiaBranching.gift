@@ -1,0 +1,159 @@
+// Pregunta 1: Concepto básico
+¿Qué significa DoD en el contexto de desarrollo de software?{
+    =Definition of Done - Conjunto de criterios para considerar un trabajo terminado
+    ~Definition of Development - Proceso de creación de software
+    ~Department of Development - Área organizacional
+    ~Done or Delivered - Estado de un requerimiento
+}
+
+// Pregunta 2: Etapas del DoD
+¿Cuántas etapas tiene el DoD Siweb?{
+    ~5
+    ~7
+    =9
+    ~11
+}
+
+// Pregunta 3: Ramas principales
+¿Cuál de estas ramas tiene una vida larga en la estrategia de branching?{
+    ~feature/*
+    =develop
+    ~task/*
+    ~hotfix/*
+}
+
+// Pregunta 4: Propósito de ramas
+¿Para qué se utiliza principalmente la rama 'main'?{
+    ~Desarrollo de nuevas características
+    ~Pruebas de integración
+    =Contener el código de producción
+    ~Corrección de bugs urgentes
+}
+
+// Pregunta 5: Creación de ramas
+¿Qué rama se crea a partir de 'team/*' para desarrollar una HdU?{
+    ~task/*
+    =feature/*
+    ~hotfix/*
+    ~release/*
+}
+
+// Pregunta 6: Responsabilidades
+¿Quién es responsable de aprobar los Pull Requests a la rama 'develop'?{
+    ~Desarrollador
+    ~Líder Técnico
+    =Ingeniero de Operaciones
+    ~Tester
+}
+
+// Pregunta 7: Taxonomía
+¿Cómo debería nombrarse una rama para una característica con ID 4567 y descripción "mejora-reporte"?{
+    ~feature-4567
+    ~4567-mejora-reporte
+    =feature/feature-4567-mejora-reporte
+    ~branch/4567-reporte
+}
+
+// Pregunta 8: Flujo de trabajo
+¿Qué etapa del DoD sigue después de completar 'Code Review'?{
+    ~Early Testing
+    =Integration
+    ~Test
+    ~Release
+}
+
+// Pregunta 9: Ramas especiales
+¿Qué tipo de rama se utiliza para corregir un error crítico en producción?{
+    ~release/*
+    =hotfix/*
+    ~patch/*
+    ~emergency/*
+}
+
+// Pregunta 10: Ambiente de pruebas
+¿En qué ambiente se ejecutan las pruebas de 'Early Testing'?{
+    =Dev
+    ~QA
+    ~Producción
+    ~Local
+}
+
+// Pregunta 11: Columnas en Jira
+¿Qué columna en Jira indica que un ítem está listo para revisión de código?{
+    ~Ready to Test
+    =Ready to Code Review
+    ~Ready to Deploy
+    ~Ready to Integrate
+}
+
+// Pregunta 12: Movimiento de tarjetas
+¿Quién puede mover una tarjeta a la columna "Ready to Integration"?{
+    ~Desarrollador
+    =Líder Técnico
+    ~Tester
+    ~Scrum Master
+}
+
+// Pregunta 13: Pruebas automatizadas
+¿En qué etapa se ejecutan las pruebas automatizadas integradas en el pipeline?{
+    ~Code Review
+    ~Early Testing
+    =Test
+    ~Production
+}
+
+// Pregunta 14: Integración continua
+¿Qué rama recibe los cambios integrados desde 'team/*'?{
+    ~QA
+    =develop
+    ~main
+    ~release/*
+}
+
+// Pregunta 15: Hotfix workflow
+¿Qué debe hacerse después de integrar un hotfix a 'main'?{
+    ~Eliminar la rama hotfix
+    =Integrar a QA, release/* y develop
+    ~Esperar al siguiente sprint
+    ~Notificar al cliente
+}
+
+// Pregunta 16: Criterios de aprobación
+¿Qué herramienta se utiliza para validar Quality Gates del código?{
+    ~Jenkins
+    =SonarQube
+    ~Jira
+    ~GitHub Actions
+}
+
+// Pregunta 17: Etapas DoD
+¿En qué etapa del DoD se realizan pruebas en sucursales piloto?{
+    ~Test
+    =Release
+    ~Production
+    ~Integration
+}
+
+// Pregunta 18: Responsabilidades DEV
+¿Cuál NO es responsabilidad del desarrollador según el DoD?{
+    ~Crear ramas task/*
+    ~Implementar pruebas unitarias
+    =Aprobar despliegues a producción
+    ~Resolver hallazgos de Code Review
+}
+
+// Pregunta 19: Excepciones en Jira
+¿En qué caso se puede retroceder una tarjeta a "Code" en el tablero Jira?{
+    =Cuando se necesita corregir el desarrollo
+    ~Cuando el tester encuentra un bug
+    ~Cuando el cliente solicita un cambio
+    ~Cuando se retrasa el sprint
+}
+
+// Pregunta 20: Ramas de vida corta
+¿Qué rama es exclusiva del desarrollador durante la codificación?{
+    ~feature/*
+    =task/*
+    ~team/*
+    ~develop
+}
